@@ -2,6 +2,7 @@
 
 import { Box, Layers, LogIn, Upload, Users } from "lucide-react";
 import { EscarapelaChart } from "@/components/EscarapelaChart";
+import Link from "next/link";
 
 export default function Home() {
   return (
@@ -25,10 +26,10 @@ export default function Home() {
             <button className="text-sm font-medium text-slate-300 hover:text-white transition-colors duration-200">
               Metodología CPSS
             </button>
-            <button className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white font-medium transition-all backdrop-blur-md border border-white/5 shadow-sm">
+            <Link href="/login" className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white font-medium transition-all backdrop-blur-md border border-white/5 shadow-sm">
               <LogIn className="w-4 h-4" />
               <span>Acceder</span>
-            </button>
+            </Link>
           </nav>
         </header>
 
@@ -46,14 +47,14 @@ export default function Home() {
                 Creative UP utiliza el modelo CPSS para medir métricas puras relativas a la novedad, resolución y estilo, eliminando el sesgo gracias a la calibración ponderada de los evaluadores.
               </p>
               <div className="flex flex-wrap gap-4">
-                <button className="flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-medium transition-all shadow-lg shadow-indigo-500/20">
+                <Link href="/creativo/producto" className="flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-medium transition-all shadow-lg shadow-indigo-500/20">
                   <Upload className="w-5 h-5" />
                   Someter Producto
-                </button>
-                <button className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white font-medium transition-all border border-white/5">
+                </Link>
+                <Link href="/evaluador" className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white font-medium transition-all border border-white/5">
                   <Users className="w-5 h-5" />
                   Ir al Panel de Evaluador
-                </button>
+                </Link>
               </div>
             </section>
 

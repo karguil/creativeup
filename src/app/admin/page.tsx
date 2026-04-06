@@ -9,8 +9,6 @@ export default function AdminPage() {
   const [result, setResult] = useState<{ success: boolean; message?: string; error?: string } | null>(null);
 
   const handleSeed = async () => {
-    if (!confirm("Esto agregará datos base (Facetas y Producto Alpha) a la base de datos Firestore apuntada. ¿Deseas continuar?")) return;
-    
     setLoading(true);
     setResult(null);
     try {
