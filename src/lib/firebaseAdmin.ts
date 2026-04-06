@@ -1,4 +1,6 @@
 import * as admin from 'firebase-admin';
+import * as fs from 'fs';
+import path from 'path';
 
 // Protect from multiple initializations during hot-reload in development
 if (!admin.apps.length) {
@@ -7,8 +9,10 @@ if (!admin.apps.length) {
 
   if (serviceAccountPath) {
     try {
-      // Dynamic import to load the JSON file if available (useful for local eval)
-      const serviceAccount = require(`../../${serviceAccountPath}`);
+      // Dynamic read to avoid Webpack/Turbopack trying to bundle everything in ../../
+      const fullPath = path.resolve(process.cwd(), serviceAccountPath);
+      const serviceAccount = JSON.parse(fs.readFileSync(fullPath, 'utf8'));
+      
       admin.initializeApp({
         credential: admin.credential.cert(serviceAccount),
       });
