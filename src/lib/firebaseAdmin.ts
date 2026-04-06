@@ -1,0 +1,42 @@
+import * as admin from 'firebase-admin';
+
+// Protect from multiple initializations during hot-reload in development
+if (!admin.apps.length) {
+  // Use relative or absolute path from the environment variable (as configured in .env.local)
+  const serviceAccountPath = process.env.FIREBASE_ADMIN_SDK_CONFIG_PATH;
+
+  if (serviceAccountPath) {
+    try {
+      // Dynamic import to load the JSON file if available (useful for local eval)
+      const serviceAccount = require(`../../${serviceAccountPath}`);
+      admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount),
+      });
+      console.log("Firebase Admin initialized using FIREBASE_ADMIN_SDK_CONFIG_PATH");
+    } catch (error) {
+      console.error("Failed to load Firebase service account from path:", error);
+    }
+  } else if (process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) {
+    // Fallback for Vercel / serverless deployments
+    admin.initializeApp({
+      credential: admin.credential.cert({
+        projectId: process.env.FIREBASE_PROJECT_ID,
+        clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+        // Replace escaped newlines with actual newlines
+        privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+      }),
+    });
+    console.log("Firebase Admin initialized using explicit ENVs");
+  } else {
+    // Attempt default initialization (might work in GCP/Firebase Functions but warns otherwise)
+    console.warn("No specific Firebase Admin config found. Attempting default initialization...");
+    try {
+      admin.initializeApp();
+    } catch (error) {
+      console.error("Failed to initialize Firebase Admin:", error);
+    }
+  }
+}
+
+export const adminDb = admin.firestore();
+export const adminAuth = admin.auth();

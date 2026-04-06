@@ -2,6 +2,14 @@ import { Timestamp } from "firebase/firestore";
 
 export type Role = "ADMIN" | "CREATIVO" | "EVALUADOR";
 
+export enum EvaluatorLevel {
+  PUBLICO_GENERAL = 1,
+  PROFESIONALES_ESTUDIANTES = 2,
+  EXPERTOS_REPUTADOS = 3,
+  INVESTIGADORES = 4,
+  TOP_EXPERTOS = 5,
+}
+
 export interface UserProfile {
   id: string; // The uid from Auth
   role: Role;
@@ -9,9 +17,11 @@ export interface UserProfile {
   nombre: string;
   createdAt: Timestamp;
   // Specific to EVALUADOR role
+  evaluator_level?: EvaluatorLevel;
   nivel_confianza?: number; // 1-5 scale (from equation 9-11)
   grado_acuerdo?: number;
   sesgo?: number;
+  desviacion_estandar_sesgo?: number;
 }
 
 export type Dimension = "Novedad" | "Resolucion" | "Estilo";
@@ -21,6 +31,7 @@ export interface Facet {
   nombre: string;
   dimension: Dimension;
   descripcion: string;
+  coeficiente_relevancia: number; // default 1.0
   createdAt: Timestamp;
 }
 
@@ -37,6 +48,7 @@ export interface Product {
   descripcion: string;
   url_multimedia: string; // url from Storage
   puntuaciones_globales?: DimensionScore; // aggregated dimension metrics calculation
+  oculto: boolean; // Creators can't delete, only set to true
   createdAt: Timestamp;
 }
 

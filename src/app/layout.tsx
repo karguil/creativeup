@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import { AuthProvider } from "@/context/AuthContext";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -22,7 +23,11 @@ export default function RootLayout({
       lang="es"
       className={`${inter.variable} antialiased h-full`}
     >
-      <body className="min-h-full font-inter bg-slate-950 text-slate-50 flex flex-col">{children}</body>
+      <body className="min-h-full font-inter bg-slate-950 text-slate-50 flex flex-col">
+        <AuthProvider>
+          {children}
+        </AuthProvider>
+      </body>
     </html>
   );
 }
