@@ -30,24 +30,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setCurrentUser(user);
       
       if (user) {
-        // Fetch or create extended profile from Firestore
-        const docRef = doc(db, "Users", user.uid);
-        const docSnap = await getDoc(docRef);
-        
-        if (docSnap.exists()) {
-          setUserProfile(docSnap.data() as UserProfile);
-        } else {
-          // If logged in but no profile exists, create a default EVALUADOR profile
-          const newProfile: UserProfile = {
-            id: user.uid,
-            role: "EVALUADOR",
-            evaluator_level: EvaluatorLevel.PUBLICO_GENERAL,
-            email: user.email || "",
-            nombre: user.displayName || user.email?.split('@')[0] || "Usuario",
-            createdAt: new Date() as any, // In reality import Timestamp and use serverTimestamp
-          };
-          await setDoc(docRef, newProfile);
-          setUserProfile(newProfile);
+        try {
+          // Fetch or create extended profile from Firestore
+          const docRef = doc(db, "Users", user.uid);
+          const docSnap = await getDoc(docRef);
+          
+          if (docSnap.exists()) {
+            setUserProfile(docSnap.data() as UserProfile);
+          } else {
+            // If logged in but no profile exists, create a default EVALUADOR profile
+            const newProfile: UserProfile = {
+              id: user.uid,
+              role: "EVALUADOR",
+              evaluator_level: EvaluatorLevel.PUBLICO_GENERAL,
+              email: user.email || "",
+              nombre: user.displayName || user.email?.split('@')[0] || "Usuario",
+              createdAt: new Date() as any,
+            };
+            await setDoc(docRef, newProfile);
+            setUserProfile(newProfile);
+          }
+        } catch (error) {
+          console.error("Firebase AuthContext Error (Probably Firestore Rules):", error);
+          // Seguimos adelante aunque falle Firestore para no congelar la pantalla de carga
         }
       } else {
         setUserProfile(null);
