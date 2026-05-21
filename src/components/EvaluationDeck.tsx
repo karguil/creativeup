@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { QuestionnaireItemDTO } from "@/actions/evaluations";
-import { Lightbulb, SkipForward, CheckCircle2 } from "lucide-react";
+import { Lightbulb, SkipForward, CheckCircle2, HelpCircle, Star, Sparkles, Layers } from "lucide-react";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,7 @@ export function EvaluationDeck({ initialItems, evaluatorId, fetchMore }: Evaluat
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [animatingOut, setAnimatingOut] = useState(false);
+  const [hoveredScore, setHoveredScore] = useState<number | null>(null);
 
   const loadMoreItems = async () => {
     setLoading(true);
@@ -36,17 +37,16 @@ export function EvaluationDeck({ initialItems, evaluatorId, fetchMore }: Evaluat
     setTimeout(() => {
       setAnimatingOut(false);
       setCurrentIndex(prev => prev + 1);
-    }, 300); // 300ms exit animation
+    }, 400); // 400ms smooth exit/entry transition
   };
 
   const submitEvaluation = async (score: number, skipped: boolean = false) => {
     const activeItem = items[currentIndex];
     
-    // Si no fue saltado, registrar voto en db
     if (!skipped) {
       try {
         await addDoc(collection(db, "Evaluations"), {
-          estudio_id: "GLOBAL_SYSTEM", // By default since we act globally here
+          estudio_id: "GLOBAL_SYSTEM", // Actúa de forma global
           producto_id: activeItem.producto.id,
           evaluador_id: evaluatorId,
           faceta_id: activeItem.faceta.id,
@@ -65,100 +65,193 @@ export function EvaluationDeck({ initialItems, evaluatorId, fetchMore }: Evaluat
     return (
       <div className="flex flex-col items-center justify-center p-12 text-slate-400">
         <div className="w-12 h-12 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mb-4" />
-        <p>Preparando más preguntas...</p>
+        <p className="animate-pulse font-medium">Preparando lote de preguntas...</p>
       </div>
     );
   }
 
   if (currentIndex >= items.length) {
     return (
-      <div className="flex flex-col items-center justify-center p-12 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-md text-center max-w-lg mx-auto">
-        <CheckCircle2 className="w-16 h-16 text-emerald-400 mb-6" />
-        <h3 className="text-2xl font-bold text-white mb-2">¡Lote completado!</h3>
-        <p className="text-slate-400 mb-8">
-          Has completado todas las preguntas de esta ronda. ¿Deseas evaluar más productos?
+      <div className="flex flex-col items-center justify-center p-8 sm:p-12 rounded-3xl bg-slate-900/60 border border-white/10 backdrop-blur-xl text-center max-w-lg mx-auto shadow-2xl relative overflow-hidden group">
+        <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-transparent pointer-events-none" />
+        <div className="w-20 h-20 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-6 shadow-lg shadow-emerald-500/10 animate-pulse">
+          <CheckCircle2 className="w-10 h-10" />
+        </div>
+        <h3 className="text-2xl font-bold text-white mb-2">¡Ronda Completada con Éxito!</h3>
+        <p className="text-slate-400 mb-8 text-sm leading-relaxed max-w-sm">
+          Has completado todas las evaluaciones asignadas para este lote. Tus puntuaciones han sido almacenadas de forma permanente en la base de datos <strong className="text-white">karguil</strong>.
         </p>
         <button 
           onClick={loadMoreItems}
-          className="px-6 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-medium transition-all shadow-lg shadow-indigo-500/20"
+          className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-500 hover:from-emerald-600 hover:to-indigo-600 text-white font-semibold transition-all shadow-lg shadow-emerald-500/20 hover:scale-[1.02]"
         >
-          Solicitar más preguntas
+          Solicitar Más Preguntas
         </button>
       </div>
     );
   }
 
   const activeItem = items[currentIndex];
+  const dimension = activeItem.faceta.dimension;
+
+  // Temas dinámicos de colores y sombras según la faceta evaluada
+  const dimTheme = {
+    color: "text-indigo-400",
+    border: "border-indigo-500/30",
+    bg: "from-indigo-500/10 to-transparent",
+    glow: "shadow-[0_0_60px_-15px_rgba(99,102,241,0.25)] border-indigo-500/30",
+    gradient: "from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 shadow-indigo-500/20",
+    buttonGlow: "hover:bg-indigo-500 hover:border-indigo-400 hover:shadow-[0_0_15px_rgba(99,102,241,0.5)]",
+    bgLight: "bg-indigo-500/5",
+    textMuted: "text-indigo-300/80"
+  };
+
+  if (dimension === "Resolucion") {
+    dimTheme.color = "text-fuchsia-400";
+    dimTheme.border = "border-fuchsia-500/30";
+    dimTheme.bg = "from-fuchsia-500/10 to-transparent";
+    dimTheme.glow = "shadow-[0_0_60px_-15px_rgba(217,70,239,0.25)] border-fuchsia-500/30";
+    dimTheme.gradient = "from-fuchsia-500 to-fuchsia-600 hover:from-fuchsia-600 hover:to-fuchsia-700 shadow-fuchsia-500/20";
+    dimTheme.buttonGlow = "hover:bg-fuchsia-500 hover:border-fuchsia-400 hover:shadow-[0_0_15px_rgba(217,70,239,0.5)]";
+    dimTheme.bgLight = "bg-fuchsia-500/5";
+    dimTheme.textMuted = "text-fuchsia-300/80";
+  } else if (dimension === "Estilo") {
+    dimTheme.color = "text-emerald-400";
+    dimTheme.border = "border-emerald-500/30";
+    dimTheme.bg = "from-emerald-500/10 to-transparent";
+    dimTheme.glow = "shadow-[0_0_60px_-15px_rgba(16,185,129,0.25)] border-emerald-500/30";
+    dimTheme.gradient = "from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 shadow-emerald-500/20";
+    dimTheme.buttonGlow = "hover:bg-emerald-500 hover:border-emerald-400 hover:shadow-[0_0_15px_rgba(16,185,129,0.5)]";
+    dimTheme.bgLight = "bg-emerald-500/5";
+    dimTheme.textMuted = "text-emerald-300/80";
+  }
 
   return (
-    <div className="w-full max-w-2xl mx-auto flex flex-col items-center perspective-1000">
+    <div className="w-full max-w-xl mx-auto flex flex-col items-center relative select-none">
+      
+      {/* Ghost Card Stack Effect (Física de baraja de cartas) */}
+      <div className="absolute inset-x-4 top-2 h-full bg-slate-900/35 border border-white/5 rounded-3xl translate-y-3 scale-[0.96] -z-10 backdrop-blur-sm pointer-events-none" />
+      <div className="absolute inset-x-8 top-2 h-full bg-slate-900/20 border border-white/5 rounded-3xl translate-y-6 scale-[0.92] -z-20 backdrop-blur-sm pointer-events-none" />
+
+      {/* Main Interactive Deck Card */}
       <div 
         className={cn(
-          "w-full bg-slate-900/80 border border-white/10 rounded-3xl overflow-hidden backdrop-blur-xl shadow-2xl transition-all duration-300",
-          animatingOut ? "opacity-0 translate-x-[-100px] scale-95" : "opacity-100 translate-x-0 scale-100"
+          "w-full bg-slate-900/80 border rounded-3xl overflow-hidden backdrop-blur-xl transition-all duration-500 flex flex-col",
+          animatingOut 
+            ? "opacity-0 translate-x-[-120px] rotate-[-4deg] scale-[0.96]" 
+            : "opacity-100 translate-x-0 rotate-0 scale-100",
+          dimTheme.glow
         )}
       >
-        {/* Media / Header area */}
-        <div className="w-full h-48 bg-slate-800 relative flex items-center justify-center overflow-hidden border-b border-white/5">
-          <div className="absolute inset-0 bg-gradient-to-tr from-indigo-900/60 to-fuchsia-900/40" />
-          <Lightbulb className="w-16 h-16 text-white/20 absolute" />
-          <div className="absolute bottom-4 left-6 right-6 flex items-end justify-between">
+        {/* Banner Multimedia / Cabecera */}
+        <div className="w-full h-44 bg-slate-800 relative flex items-center justify-center overflow-hidden border-b border-white/5">
+          <div className="absolute inset-0 bg-gradient-to-tr from-black/80 via-black/40 to-transparent z-10" />
+          
+          {/* Preset image dynamically mapped or defaults */}
+          <img 
+            src={activeItem.producto.url_multimedia || "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&q=80&w=800"} 
+            alt={activeItem.producto.titulo}
+            className="w-full h-full object-cover absolute inset-0 blur-[2px] opacity-70 group-hover:scale-105 transition-transform duration-700" 
+          />
+          <div className={cn("absolute inset-0 bg-gradient-to-r opacity-45 pointer-events-none", dimTheme.bg)} />
+
+          <div className="absolute bottom-4 left-6 right-6 flex items-end justify-between z-20">
             <div>
-              <span className="px-3 py-1 rounded-full bg-black/40 backdrop-blur-sm border border-white/10 text-xs font-semibold text-slate-300 tracking-wider">
+              <span className="px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-[9px] font-bold text-slate-300 tracking-widest uppercase">
                 PRODUCTO A EVALUAR
               </span>
-              <h2 className="text-3xl font-bold text-white mt-2 drop-shadow-md">{activeItem.producto.titulo}</h2>
+              <h2 className="text-2xl font-bold text-white mt-1.5 drop-shadow-lg leading-tight line-clamp-1">
+                {activeItem.producto.titulo}
+              </h2>
             </div>
-            <div className="text-xs text-slate-400 font-medium tracking-widest uppercase">
+            <div className="text-[10px] font-mono bg-black/40 border border-white/5 px-2.5 py-1 rounded-lg text-slate-400 font-semibold shrink-0">
               {currentIndex + 1} / {items.length}
             </div>
           </div>
         </div>
 
-        {/* Content area */}
-        <div className="p-8 space-y-8">
-          <div className="text-center space-y-4">
-            <h3 className="text-sm font-semibold text-indigo-400 tracking-widest uppercase mb-1">
-              Dimensión: {activeItem.faceta.dimension}
-            </h3>
-            <h1 className="text-2xl font-semibold text-slate-100">
+        {/* Cuerpo de la Evaluación */}
+        <div className="p-6 sm:p-8 space-y-6 flex-1">
+          
+          {/* Criterio y Faceta actual */}
+          <div className="text-center space-y-3">
+            <div className="flex items-center justify-center gap-1.5">
+              <span className={cn("px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border", dimTheme.bgLight, dimTheme.border, dimTheme.color)}>
+                {dimension === "Resolucion" ? "Resolución" : dimension}
+              </span>
+            </div>
+
+            <h3 className="text-xl sm:text-2xl font-bold text-slate-100 leading-tight">
               {activeItem.faceta.nombre}
-            </h1>
-            <p className="text-slate-400 leading-relaxed text-lg max-w-lg mx-auto">
-              "{activeItem.faceta.descripcion}"
-            </p>
+            </h3>
+
+            {/* Caja de descripción premium de la faceta */}
+            <div className="p-4 rounded-2xl bg-white/5 border border-white/5 relative overflow-hidden">
+              <div className="absolute top-0 left-0 bottom-0 w-1 bg-gradient-to-b from-indigo-500 to-fuchsia-500" />
+              <p className="text-slate-300 leading-relaxed text-sm font-light italic">
+                "{activeItem.faceta.descripcion}"
+              </p>
+            </div>
           </div>
 
-          {/* Voting Controls */}
-          <div className="pt-6 border-t border-white/10">
+          {/* Selector de Puntuación Semántica (Likert 1-5) */}
+          <div className="pt-4 border-t border-white/5 space-y-4">
+            
             <div className="flex justify-between items-center max-w-sm mx-auto">
               {[1, 2, 3, 4, 5].map((score) => (
                 <button
                   key={score}
                   onClick={() => submitEvaluation(score)}
-                  className="w-14 h-14 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-xl font-bold text-slate-300 hover:bg-indigo-500 hover:text-white hover:border-indigo-400 hover:scale-110 transition-all duration-200"
+                  onMouseEnter={() => setHoveredScore(score)}
+                  onMouseLeave={() => setHoveredScore(null)}
+                  className={cn(
+                    "w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-lg sm:text-xl font-bold text-slate-300 transition-all duration-300 transform hover:scale-115 hover:-translate-y-1 hover:text-white",
+                    dimTheme.buttonGlow
+                  )}
                 >
                   {score}
                 </button>
               ))}
             </div>
-            <div className="flex justify-between text-xs text-slate-500 font-medium mt-4 max-w-sm mx-auto px-2 uppercase tracking-wide">
-              <span>Deficiente</span>
-              <span>Excelente</span>
+
+            {/* Visualización de la escala e interpretación textual */}
+            <div className="space-y-1">
+              <div className="flex justify-between text-[10px] text-slate-500 font-bold uppercase tracking-wider max-w-sm mx-auto px-2">
+                <span>Deficiente</span>
+                <span>Excelente</span>
+              </div>
+              
+              {/* Interpretación semántica en tiempo real */}
+              <div className="h-4 text-center">
+                <span className={cn("text-xs font-semibold tracking-wide transition-opacity duration-200", dimTheme.color)}>
+                  {hoveredScore === 1 && "1 — Extremadamente deficiente / Inadecuado"}
+                  {hoveredScore === 2 && "2 — Insatisfactorio / Limitado"}
+                  {hoveredScore === 3 && "3 — Neutro / Aceptable"}
+                  {hoveredScore === 4 && "4 — Muy satisfactorio / Sobresaliente"}
+                  {hoveredScore === 5 && "5 — Excelente / Estado del arte"}
+                </span>
+              </div>
             </div>
+
           </div>
         </div>
 
-        {/* Footer Actions */}
-        <div className="bg-white/5 p-4 flex justify-end">
+        {/* Pie de Página de Acciones */}
+        <div className="bg-white/5 px-6 py-4 flex justify-between items-center border-t border-white/5">
+          <div className="flex items-center gap-1 text-[11px] text-slate-500 font-light">
+            <HelpCircle className="w-3.5 h-3.5" />
+            <span>Los saltos no registran valoraciones.</span>
+          </div>
+
           <button 
             onClick={() => submitEvaluation(0, true)}
-            className="flex items-center gap-2 text-slate-400 hover:text-white text-sm font-medium transition-colors px-4 py-2"
+            className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white font-medium transition-colors px-3 py-1.5 rounded-lg hover:bg-white/5"
           >
-            Saltar pregunta
-            <SkipForward className="w-4 h-4" />
+            <span>Saltar</span>
+            <SkipForward className="w-3.5 h-3.5" />
           </button>
         </div>
+
       </div>
     </div>
   );
