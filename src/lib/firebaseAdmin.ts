@@ -1,4 +1,5 @@
 import * as admin from 'firebase-admin';
+import { getFirestore } from 'firebase-admin/firestore';
 import * as fs from 'fs';
 import path from 'path';
 
@@ -47,5 +48,6 @@ if (!admin.apps.length) {
   }
 }
 
-export const adminDb = admin.firestore();
+export const adminDb = getFirestore("karguil");
 export const adminAuth = admin.auth();
+

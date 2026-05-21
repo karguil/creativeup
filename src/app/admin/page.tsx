@@ -1,70 +1,435 @@
 "use client";
 
-import { useState } from "react";
-import { Database, AlertCircle, CheckCircle2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { 
+  Database, 
+  AlertCircle, 
+  CheckCircle2, 
+  Users, 
+  Award, 
+  Fingerprint, 
+  TrendingUp, 
+  Sliders, 
+  ArrowLeft,
+  RefreshCw,
+  Info,
+  Layers
+} from "lucide-react";
 import { seedDatabase } from "@/actions/seed";
+import { recalibrateCPSS, updateEvaluatorLevel } from "@/actions/recalibration";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { UserProfile, EvaluatorLevel } from "@/types/database";
+import Link from "next/link";
+
+const LEVEL_LABELS: Record<number, string> = {
+  1: "Público General",
+  2: "Profesionales / Estudiantes",
+  3: "Expertos Reputados",
+  4: "Investigadores",
+  5: "Top Expertos",
+};
 
 export default function AdminPage() {
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<{ success: boolean; message?: string; error?: string } | null>(null);
+  const [evaluadores, setEvaluadores] = useState<UserProfile[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(true);
+  const [totalEvalsCount, setTotalEvalsCount] = useState(0);
+  const [totalProductsCount, setTotalProductsCount] = useState(0);
 
+  // Estados de acciones
+  const [seeding, setSeeding] = useState(false);
+  const [recalibrating, setRecalibrating] = useState(false);
+  const [actionResult, setActionResult] = useState<{ success: boolean; message?: string; error?: string; details?: any } | null>(null);
+  const [editToast, setEditToast] = useState<string | null>(null);
+
+  // 1. Escuchar perfiles de evaluadores en tiempo real (db: 'karguil')
+  useEffect(() => {
+    const q = query(collection(db, "Users"), where("role", "==", "EVALUADOR"));
+    const unsubUsers = onSnapshot(q, (snap) => {
+      const users: UserProfile[] = [];
+      snap.forEach(doc => {
+        users.push({ id: doc.id, ...doc.data() } as UserProfile);
+      });
+      // Ordenar por nivel de confianza consolidado descendente
+      users.sort((a, b) => (b.nivel_confianza ?? 0) - (a.nivel_confianza ?? 0));
+      setEvaluadores(users);
+      setLoadingUsers(false);
+    }, (err) => {
+      console.error("Error listening to evaluators:", err);
+      setLoadingUsers(false);
+    });
+
+    // 2. Escuchar cantidad total de evaluaciones para estadísticas
+    const unsubEvals = onSnapshot(collection(db, "Evaluations"), (snap) => {
+      setTotalEvalsCount(snap.size);
+    });
+
+    // 3. Escuchar cantidad total de productos para estadísticas
+    const unsubProducts = onSnapshot(collection(db, "Products"), (snap) => {
+      setTotalProductsCount(snap.size);
+    });
+
+    return () => {
+      unsubUsers();
+      unsubEvals();
+      unsubProducts();
+    };
+  }, []);
+
+  // Manejar el Seeding
   const handleSeed = async () => {
-    setLoading(true);
-    setResult(null);
+    setSeeding(true);
+    setActionResult(null);
     try {
       const res = await seedDatabase();
-      setResult(res);
+      setActionResult(res);
     } catch (err: any) {
-      setResult({ success: false, error: err.message });
+      setActionResult({ success: false, error: err.message });
     } finally {
-      setLoading(false);
+      setSeeding(false);
+    }
+  };
+
+  // Manejar la recalibración CPSS
+  const handleRecalibrate = async () => {
+    setRecalibrating(true);
+    setActionResult(null);
+    try {
+      const res = await recalibrateCPSS();
+      setActionResult(res);
+    } catch (err: any) {
+      setActionResult({ success: false, error: err.message || "Error al ejecutar recalibración." });
+    } finally {
+      setRecalibrating(false);
+    }
+  };
+
+  // Cambiar nivel profesional directamente desde la tabla
+  const handleLevelChange = async (userId: string, userName: string, levelValue: number) => {
+    try {
+      const res = await updateEvaluatorLevel(userId, levelValue as EvaluatorLevel);
+      if (res.success) {
+        showTemporaryToast(`Nivel de ${userName} actualizado a "${LEVEL_LABELS[levelValue]}".`);
+      } else {
+        showTemporaryToast(`Error: ${res.error || "No se pudo actualizar."}`);
+      }
+    } catch (err: any) {
+      showTemporaryToast(`Error: ${err.message}`);
+    }
+  };
+
+  const showTemporaryToast = (msg: string) => {
+    setEditToast(msg);
+    setTimeout(() => {
+      setEditToast(null);
+    }, 4000);
+  };
+
+  // Calcular promedios para métricas globales
+  const avgAgreement = evaluadores.length > 0 
+    ? evaluadores.reduce((acc, ev) => acc + (ev.grado_acuerdo ?? 0), 0) / evaluadores.length 
+    : 0;
+
+  // Determinar el sesgo visual
+  const renderBiasBadge = (bias: number = 0) => {
+    if (bias > 0.25) {
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          Clemente (+{bias.toFixed(2)})
+        </span>
+      );
+    } else if (bias < -0.25) {
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
+          Exigente ({bias.toFixed(2)})
+        </span>
+      );
+    } else {
+      return (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+          Objetivo ({bias.toFixed(2)})
+        </span>
+      );
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4">
-      {/* Background Lights */}
+    <div className="min-h-screen bg-slate-950 text-slate-50 font-inter selection:bg-indigo-500/30">
+      
+      {/* Luces de Fondo */}
       <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-rose-600/10 blur-[130px]" />
+        <div className="absolute top-[-20%] left-[-10%] w-[500px] h-[500px] rounded-full bg-indigo-600/10 blur-[130px]" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[600px] h-[600px] rounded-full bg-fuchsia-600/10 blur-[150px]" />
       </div>
 
-      <div className="w-full max-w-md bg-white/5 border border-white/10 rounded-3xl p-8 backdrop-blur-md relative z-10 text-center">
-        <div className="flex justify-center mb-6">
-          <div className="p-4 bg-rose-500/10 rounded-2xl border border-rose-500/20 text-rose-400">
-            <Database className="w-8 h-8" />
-          </div>
-        </div>
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         
-        <h1 className="text-2xl font-bold text-white mb-2">Panel de Administración</h1>
-        <p className="text-slate-400 mb-8 text-sm leading-relaxed">
-          Usa esta herramienta temporal para inicializar tu base de datos Firestore por defecto con facetas del modelo CPSS y un producto de prueba.
-        </p>
+        {/* Cabecera del Dashboard */}
+        <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/5 pb-6">
+          <div className="space-y-1">
+            <Link 
+              href="/" 
+              className="inline-flex items-center gap-1 text-slate-400 hover:text-white text-xs font-medium uppercase tracking-wider transition-colors mb-2"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Volver al inicio
+            </Link>
+            <h1 className="text-3xl font-extrabold tracking-tight text-white flex items-center gap-3">
+              <Sliders className="w-8 h-8 text-indigo-400" />
+              Consenso & Calibración CPSS
+            </h1>
+            <p className="text-slate-400 text-sm">
+              Gestión científica de evaluadores, análisis de sesgo y recalibración de pesos en la base de datos <span className="font-mono text-indigo-300">karguil</span>.
+            </p>
+          </div>
 
-        {result && (
-          <div className={`mb-6 p-4 rounded-xl text-sm flex items-start gap-3 text-left border ${result.success ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-red-500/10 border-red-500/20 text-red-500'}`}>
-            {result.success ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : <AlertCircle className="w-5 h-5 shrink-0" />}
-            <span>{result.success ? result.message : result.error}</span>
+          <div className="flex items-center gap-3 self-start sm:self-auto">
+            <button
+              onClick={handleSeed}
+              disabled={seeding || recalibrating}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 text-sm font-medium transition-all disabled:opacity-50"
+              title="Carga datos iniciales si la base de datos está vacía"
+            >
+              {seeding ? (
+                <div className="w-4 h-4 border-2 border-slate-400 border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <Database className="w-4 h-4" />
+              )}
+              Semillar DB
+            </button>
+
+            <button
+              onClick={handleRecalibrate}
+              disabled={recalibrating || seeding || evaluadores.length === 0}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 hover:from-indigo-400 hover:to-fuchsia-400 text-white text-sm font-bold tracking-wide transition-all shadow-lg shadow-indigo-500/25 border border-transparent disabled:opacity-50 active:scale-95"
+            >
+              {recalibrating ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  Calibrando...
+                </>
+              ) : (
+                <>
+                  <RefreshCw className="w-4 h-4" />
+                  Recalibrar CPSS
+                </>
+              )}
+            </button>
+          </div>
+        </header>
+
+        {/* Notificaciones flotantes / transitorias */}
+        {editToast && (
+          <div className="fixed bottom-6 right-6 z-50 bg-slate-900/90 backdrop-blur-md border border-indigo-500/30 text-indigo-200 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-slide-up">
+            <Info className="w-5 h-5 text-indigo-400 shrink-0" />
+            <span className="text-sm font-medium">{editToast}</span>
           </div>
         )}
 
-        <button
-          onClick={handleSeed}
-          disabled={loading}
-          className="w-full py-4 rounded-xl bg-white/10 hover:bg-white/15 text-white font-medium transition-all shadow-sm border border-white/5 disabled:opacity-50 flex items-center justify-center gap-2"
-        >
-          {loading ? (
-             <div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-          ) : (
-            <>
-              <Database className="w-4 h-4" />
-              Inyectar Semilla (Seed DB)
-            </>
-          )}
-        </button>
+        {/* Resultados de Acciones (Exitosas o Erróneas) */}
+        {actionResult && (
+          <div className={`p-6 rounded-3xl border backdrop-blur-md relative overflow-hidden transition-all duration-300 ${
+            actionResult.success 
+              ? "bg-emerald-950/20 border-emerald-500/20 text-emerald-300" 
+              : "bg-rose-950/20 border-rose-500/20 text-rose-300"
+          }`}>
+            <div className="flex gap-4">
+              <div className="p-2.5 rounded-xl shrink-0 self-start bg-white/5 border border-white/10">
+                {actionResult.success ? (
+                  <CheckCircle2 className="w-6 h-6 text-emerald-400" />
+                ) : (
+                  <AlertCircle className="w-6 h-6 text-rose-400" />
+                )}
+              </div>
+              <div className="space-y-2 flex-1">
+                <h3 className="text-lg font-bold text-white">
+                  {actionResult.success ? "Operación Ejecutada con Éxito" : "La Operación ha Fallado"}
+                </h3>
+                <p className="text-sm opacity-90 leading-relaxed">
+                  {actionResult.success ? actionResult.message : actionResult.error}
+                </p>
+                
+                {actionResult.success && actionResult.details && (
+                  <div className="pt-4 grid grid-cols-2 sm:grid-cols-4 gap-4 border-t border-white/5 mt-4 text-xs">
+                    <div>
+                      <div className="text-slate-400 uppercase font-semibold tracking-wider">Evaluadores</div>
+                      <div className="text-lg font-bold text-white mt-1">{actionResult.details.evaluadoresProcesados}</div>
+                    </div>
+                    <div>
+                      <div className="text-slate-400 uppercase font-semibold tracking-wider">Evaluaciones</div>
+                      <div className="text-lg font-bold text-white mt-1">{actionResult.details.evaluacionesTotales}</div>
+                    </div>
+                    <div>
+                      <div className="text-slate-400 uppercase font-semibold tracking-wider">Confianza Previa</div>
+                      <div className="text-lg font-bold text-white mt-1">{actionResult.details.promedioConfianzaPre}</div>
+                    </div>
+                    <div>
+                      <div className="text-slate-400 uppercase font-semibold tracking-wider">Confianza Calibrada</div>
+                      <div className="text-lg font-bold text-white mt-1 flex items-center gap-1.5">
+                        <span className="text-emerald-400">{actionResult.details.promedioConfianzaPost}</span>
+                        <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+              <button 
+                onClick={() => setActionResult(null)}
+                className="text-xs text-slate-500 hover:text-white font-medium self-start uppercase px-2 py-1"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        )}
 
-        <p className="mt-8 text-xs text-slate-500 font-medium uppercase tracking-widest">
-          Solo usar en entornos de desarrollo
-        </p>
+        {/* Tarjetas de Estadísticas Globales */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          
+          <div className="p-6 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-md">
+            <div className="flex justify-between items-start mb-4">
+              <span className="text-sm font-semibold text-slate-400 uppercase tracking-wider">Evaluadores Totales</span>
+              <Users className="w-5 h-5 text-indigo-400" />
+            </div>
+            <div className="text-3xl font-extrabold text-white">{evaluadores.length}</div>
+            <p className="text-xs text-slate-500 mt-2">Usuarios con rol EVALUADOR activos</p>
+          </div>
+
+          <div className="p-6 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-md">
+            <div className="flex justify-between items-start mb-4">
+              <span className="text-sm font-semibold text-slate-400 uppercase tracking-wider">Votos Totales</span>
+              <Fingerprint className="w-5 h-5 text-fuchsia-400" />
+            </div>
+            <div className="text-3xl font-extrabold text-white">{totalEvalsCount}</div>
+            <p className="text-xs text-slate-500 mt-2">Votos cruzados en base de datos karguil</p>
+          </div>
+
+          <div className="p-6 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-md">
+            <div className="flex justify-between items-start mb-4">
+              <span className="text-sm font-semibold text-slate-400 uppercase tracking-wider">Acuerdo General</span>
+              <Award className="w-5 h-5 text-emerald-400" />
+            </div>
+            <div className="text-3xl font-extrabold text-white">
+              {evaluadores.length > 0 ? avgAgreement.toFixed(2) : "0.00"}
+            </div>
+            <p className="text-xs text-slate-500 mt-2">Desviación media absoluta con el consenso</p>
+          </div>
+
+          <div className="p-6 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-md">
+            <div className="flex justify-between items-start mb-4">
+              <span className="text-sm font-semibold text-slate-400 uppercase tracking-wider">Fiabilidad Global</span>
+              <TrendingUp className="w-5 h-5 text-amber-400" />
+            </div>
+            <div className="text-3xl font-extrabold text-white">
+              {evaluadores.length > 0 ? (Math.max(0.1, 5 - avgAgreement)).toFixed(2) : "5.00"}
+            </div>
+            <p className="text-xs text-slate-500 mt-2">Nivel de consistencia global ponderada</p>
+          </div>
+
+        </section>
+
+        {/* Sección de Explicación de CPSS */}
+        <section className="p-6 rounded-3xl bg-slate-900/40 border border-white/5 relative overflow-hidden group">
+          <div className="absolute top-0 right-0 w-32 h-32 rounded-full bg-indigo-500/5 blur-2xl" />
+          <div className="flex items-start gap-4">
+            <Info className="w-6 h-6 text-indigo-400 shrink-0 mt-1" />
+            <div className="space-y-2">
+              <h3 className="font-semibold text-lg text-white">¿Cómo funciona la Calibración de Consenso CPSS?</h3>
+              <p className="text-sm text-slate-400 leading-relaxed">
+                El modelo CPSS utiliza el criterio de expertos para evaluar la creatividad reduciendo los sesgos cognitivos. Cada evaluador tiene un **Nivel Profesional** base establecido por la organización. Cuando ejecutas **Recalibrar CPSS**, el sistema analiza el historial de votaciones cruzadas y calcula su grado de acuerdo respecto a los demás evaluadores. Si un evaluador muestra baja coherencia o vota con un sesgo excesivo, su **Nivel de Confianza Consolidado** disminuye, reduciendo automáticamente su influencia en la nota final de consenso de los productos.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Tabla Principal de Evaluadores */}
+        <section className="bg-white/5 border border-white/10 rounded-3xl overflow-hidden backdrop-blur-md">
+          <div className="px-6 py-5 border-b border-white/5 flex items-center justify-between">
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              <Users className="w-5 h-5 text-indigo-400" />
+              Tabla de Evaluadores Calibrados
+            </h2>
+            <div className="text-xs font-semibold text-slate-400 bg-white/5 border border-white/10 px-3 py-1 rounded-full">
+              {evaluadores.length} Registrados
+            </div>
+          </div>
+
+          {loadingUsers ? (
+            <div className="p-12 text-center text-slate-400">
+              <div className="w-8 h-8 border-2 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mx-auto mb-4" />
+              Sincronizando perfiles de evaluadores...
+            </div>
+          ) : evaluadores.length === 0 ? (
+            <div className="p-12 text-center text-slate-500">
+              No hay evaluadores registrados en el sistema. Asegúrate de registrar usuarios con rol "EVALUADOR" o inyectar la semilla de prueba.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm border-collapse">
+                <thead>
+                  <tr className="border-b border-white/5 text-slate-400 font-semibold uppercase tracking-wider text-xs bg-slate-950/40">
+                    <th className="px-6 py-4">Evaluador</th>
+                    <th className="px-6 py-4">Nivel Profesional</th>
+                    <th className="px-6 py-4 text-center">Acuerdo ($A_i$)</th>
+                    <th className="px-6 py-4 text-center">Sesgo ($Sesgo_i$)</th>
+                    <th className="px-6 py-4 text-center">Inconsistencia ($SD_i$)</th>
+                    <th className="px-6 py-4 text-right">Peso Calibrado ($NC_i$)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5">
+                  {evaluadores.map((ev) => {
+                    const confidencePercent = Math.min(100, ((ev.nivel_confianza ?? 1) / 5) * 100);
+                    return (
+                      <tr key={ev.id} className="hover:bg-white/5 transition-colors">
+                        <td className="px-6 py-4 space-y-1">
+                          <div className="font-bold text-white">{ev.nombre}</div>
+                          <div className="text-xs text-slate-400 font-mono">{ev.email}</div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <select
+                            value={ev.evaluator_level ?? 1}
+                            onChange={(e) => handleLevelChange(ev.id, ev.nombre, Number(e.target.value))}
+                            className="bg-slate-900 border border-slate-700/80 hover:border-indigo-500/50 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition-colors w-full sm:w-auto"
+                          >
+                            <option value={1}>{LEVEL_LABELS[1]}</option>
+                            <option value={2}>{LEVEL_LABELS[2]}</option>
+                            <option value={3}>{LEVEL_LABELS[3]}</option>
+                            <option value={4}>{LEVEL_LABELS[4]}</option>
+                            <option value={5}>{LEVEL_LABELS[5]}</option>
+                          </select>
+                        </td>
+                        <td className="px-6 py-4 text-center font-mono text-slate-300">
+                          {ev.grado_acuerdo !== undefined ? ev.grado_acuerdo.toFixed(3) : "0.000"}
+                        </td>
+                        <td className="px-6 py-4 text-center">
+                          {renderBiasBadge(ev.sesgo)}
+                        </td>
+                        <td className="px-6 py-4 text-center font-mono text-slate-400">
+                          {ev.desviacion_estandar_sesgo !== undefined ? ev.desviacion_estandar_sesgo.toFixed(3) : "0.000"}
+                        </td>
+                        <td className="px-6 py-4 text-right space-y-1">
+                          <div className="font-bold text-indigo-400 font-mono text-sm">
+                            {ev.nivel_confianza !== undefined ? ev.nivel_confianza.toFixed(2) : (ev.evaluator_level ?? 1.0).toFixed(2)}
+                            <span className="text-slate-500 text-xs font-normal"> / 5.00</span>
+                          </div>
+                          
+                          {/* Barra de progreso de confianza */}
+                          <div className="w-32 bg-slate-900 h-1.5 rounded-full overflow-hidden inline-block ml-auto border border-white/5">
+                            <div 
+                              className="h-full bg-gradient-to-r from-indigo-500 to-fuchsia-500 rounded-full shadow-[0_0_8px_rgba(99,102,241,0.5)] transition-all duration-500" 
+                              style={{ width: `${confidencePercent}%` }}
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
       </div>
     </div>
   );

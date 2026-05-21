@@ -68,19 +68,15 @@ export function EscarapelaChart({ data = mockData, className }: EscarapelaChartP
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-4 flex gap-4 text-sm font-medium">
-        <div className="flex flex-col items-center">
-          <span className="text-white/60">Novedad</span>
-          <span className="text-indigo-400 text-lg">4.2</span>
-        </div>
-        <div className="flex flex-col items-center">
-          <span className="text-white/60">Resolución</span>
-          <span className="text-indigo-400 text-lg">3.8</span>
-        </div>
-        <div className="flex flex-col items-center">
-          <span className="text-white/60">Estilo</span>
-          <span className="text-indigo-400 text-lg">4.5</span>
-        </div>
+      <div className="mt-4 flex gap-8 text-sm font-medium">
+        {data.map((item) => (
+          <div key={item.subject} className="flex flex-col items-center">
+            <span className="text-white/60 text-xs uppercase tracking-wider">{item.subject}</span>
+            <span className="text-indigo-400 text-lg font-semibold mt-1">
+              {typeof item.score === "number" ? item.score.toFixed(1) : item.score}
+            </span>
+          </div>
+        ))}
       </div>
     </div>
   );
