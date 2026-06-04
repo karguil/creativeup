@@ -17,8 +17,10 @@ export function EvaluationDeck({ initialItems, evaluatorId, fetchMore }: Evaluat
   const [items, setItems] = useState<QuestionnaireItemDTO[]>(initialItems);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [animatingOut, setAnimatingOut] = useState(false);
+  const [animatingState, setAnimatingState] = useState<'idle' | 'exiting' | 'entering'>('idle');
   const [hoveredScore, setHoveredScore] = useState<number | null>(null);
+  const [selectedScore, setSelectedScore] = useState<number | null>(null);
+  const [isSkipping, setIsSkipping] = useState(false);
 
   const loadMoreItems = async () => {
     setLoading(true);
@@ -32,33 +34,54 @@ export function EvaluationDeck({ initialItems, evaluatorId, fetchMore }: Evaluat
     setLoading(false);
   };
 
-  const handleNext = async () => {
-    setAnimatingOut(true);
+  const handleNext = () => {
+    setAnimatingState('exiting');
+    
+    // Esperar a que la tarjeta salga por la izquierda (350ms)
     setTimeout(() => {
-      setAnimatingOut(false);
+      // Incrementar índice y reposicionar la tarjeta inmediatamente en la derecha (sin transición)
+      setAnimatingState('entering');
+      setSelectedScore(null);
+      setIsSkipping(false);
       setCurrentIndex(prev => prev + 1);
-    }, 400); // 400ms smooth exit/entry transition
+      
+      // Permitir que el DOM registre el cambio de posición antes de deslizar la tarjeta hacia adentro
+      setTimeout(() => {
+        setAnimatingState('idle');
+      }, 50);
+    }, 350);
   };
 
-  const submitEvaluation = async (score: number, skipped: boolean = false) => {
+  const submitEvaluation = (score: number, skipped: boolean = false) => {
+    if (selectedScore !== null || isSkipping) return; // Evitar múltiples clics rápidos
+
     const activeItem = items[currentIndex];
     
-    if (!skipped) {
-      try {
-        await addDoc(collection(db, "Evaluations"), {
-          estudio_id: "GLOBAL_SYSTEM", // Actúa de forma global
-          producto_id: activeItem.producto.id,
-          evaluador_id: evaluatorId,
-          faceta_id: activeItem.faceta.id,
-          puntuacion: score,
-          createdAt: serverTimestamp(),
-        });
-      } catch (err) {
-        console.error("Error saving evaluation:", err);
-      }
+    if (skipped) {
+      setIsSkipping(true);
+    } else {
+      setSelectedScore(score);
     }
     
-    handleNext();
+    if (!skipped) {
+      // Escritura asíncrona sin bloquear el flujo de la interfaz
+      addDoc(collection(db, "Evaluations"), {
+        estudio_id: "GLOBAL_SYSTEM", // Actúa de forma global
+        producto_id: activeItem.producto.id,
+        evaluador_id: evaluatorId,
+        faceta_id: activeItem.faceta.id,
+        puntuacion: score,
+        createdAt: serverTimestamp(),
+      }).catch((err) => {
+        console.error("Error saving evaluation in background:", err);
+      });
+    }
+    
+    // Pequeño delay de 250ms antes de iniciar la transición física de la tarjeta
+    // Esto da tiempo al usuario para ver el botón que ha pulsado iluminado
+    setTimeout(() => {
+      handleNext();
+    }, 250);
   };
 
   if (loading) {
@@ -103,7 +126,8 @@ export function EvaluationDeck({ initialItems, evaluatorId, fetchMore }: Evaluat
     gradient: "from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 shadow-indigo-500/20",
     buttonGlow: "hover:bg-indigo-500 hover:border-indigo-400 hover:shadow-[0_0_15px_rgba(99,102,241,0.5)]",
     bgLight: "bg-indigo-500/5",
-    textMuted: "text-indigo-300/80"
+    textMuted: "text-indigo-300/80",
+    activeBtn: "bg-indigo-500 border-indigo-400 shadow-[0_0_20px_rgba(99,102,241,0.6)] text-white"
   };
 
   if (dimension === "Resolucion") {
@@ -115,6 +139,7 @@ export function EvaluationDeck({ initialItems, evaluatorId, fetchMore }: Evaluat
     dimTheme.buttonGlow = "hover:bg-fuchsia-500 hover:border-fuchsia-400 hover:shadow-[0_0_15px_rgba(217,70,239,0.5)]";
     dimTheme.bgLight = "bg-fuchsia-500/5";
     dimTheme.textMuted = "text-fuchsia-300/80";
+    dimTheme.activeBtn = "bg-fuchsia-500 border-fuchsia-400 shadow-[0_0_20px_rgba(217,70,239,0.6)] text-white";
   } else if (dimension === "Estilo") {
     dimTheme.color = "text-emerald-400";
     dimTheme.border = "border-emerald-500/30";
@@ -124,6 +149,7 @@ export function EvaluationDeck({ initialItems, evaluatorId, fetchMore }: Evaluat
     dimTheme.buttonGlow = "hover:bg-emerald-500 hover:border-emerald-400 hover:shadow-[0_0_15px_rgba(16,185,129,0.5)]";
     dimTheme.bgLight = "bg-emerald-500/5";
     dimTheme.textMuted = "text-emerald-300/80";
+    dimTheme.activeBtn = "bg-emerald-500 border-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.6)] text-white";
   }
 
   return (
@@ -136,10 +162,10 @@ export function EvaluationDeck({ initialItems, evaluatorId, fetchMore }: Evaluat
       {/* Main Interactive Deck Card */}
       <div 
         className={cn(
-          "w-full bg-slate-900/80 border rounded-3xl overflow-hidden backdrop-blur-xl transition-all duration-500 flex flex-col",
-          animatingOut 
-            ? "opacity-0 translate-x-[-120px] rotate-[-4deg] scale-[0.96]" 
-            : "opacity-100 translate-x-0 rotate-0 scale-100",
+          "w-full bg-slate-900/80 border rounded-3xl overflow-hidden backdrop-blur-xl flex flex-col",
+          animatingState === 'exiting' && "opacity-0 translate-x-[-120px] rotate-[-4deg] scale-[0.96] transition-all duration-350 ease-out",
+          animatingState === 'entering' && "opacity-0 translate-x-[120px] rotate-[4deg] scale-[0.96] transition-none",
+          animatingState === 'idle' && "opacity-100 translate-x-0 rotate-0 scale-100 transition-all duration-500 ease-out",
           dimTheme.glow
         )}
       >
@@ -198,20 +224,34 @@ export function EvaluationDeck({ initialItems, evaluatorId, fetchMore }: Evaluat
           <div className="pt-4 border-t border-white/5 space-y-4">
             
             <div className="flex justify-between items-center max-w-sm mx-auto">
-              {[1, 2, 3, 4, 5].map((score) => (
-                <button
-                  key={score}
-                  onClick={() => submitEvaluation(score)}
-                  onMouseEnter={() => setHoveredScore(score)}
-                  onMouseLeave={() => setHoveredScore(null)}
-                  className={cn(
-                    "w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-lg sm:text-xl font-bold text-slate-300 transition-all duration-300 transform hover:scale-115 hover:-translate-y-1 hover:text-white",
-                    dimTheme.buttonGlow
-                  )}
-                >
-                  {score}
-                </button>
-              ))}
+              {[1, 2, 3, 4, 5].map((score) => {
+                const isSelected = selectedScore === score;
+                const isAnySelected = selectedScore !== null;
+                
+                return (
+                  <button
+                    key={score}
+                    onClick={() => submitEvaluation(score)}
+                    onMouseEnter={() => !isAnySelected && !isSkipping && setHoveredScore(score)}
+                    onMouseLeave={() => setHoveredScore(null)}
+                    disabled={isAnySelected || isSkipping}
+                    className={cn(
+                      "w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-lg sm:text-xl font-bold transition-all duration-300 transform outline-none",
+                      // Estados normales (sin haber votado aún)
+                      !isAnySelected && !isSkipping && "bg-white/5 border border-white/10 text-slate-300 hover:scale-115 hover:-translate-y-1 hover:text-white cursor-pointer",
+                      !isAnySelected && !isSkipping && dimTheme.buttonGlow,
+                      // Estado al ser seleccionado (voto activo)
+                      isSelected && cn("scale-125 -translate-y-1.5 z-10", dimTheme.activeBtn),
+                      // Estado de los demás botones deseleccionados tras votar
+                      isAnySelected && !isSelected && "opacity-20 scale-90 blur-[0.5px] border-white/5 bg-white/5 text-slate-600 pointer-events-none",
+                      // Estado mientras se salta la pregunta
+                      isSkipping && "opacity-20 scale-90 blur-[0.5px] border-white/5 bg-white/5 text-slate-600 pointer-events-none"
+                    )}
+                  >
+                    {score}
+                  </button>
+                );
+              })}
             </div>
 
             {/* Visualización de la escala e interpretación textual */}
@@ -224,11 +264,11 @@ export function EvaluationDeck({ initialItems, evaluatorId, fetchMore }: Evaluat
               {/* Interpretación semántica en tiempo real */}
               <div className="h-4 text-center">
                 <span className={cn("text-xs font-semibold tracking-wide transition-opacity duration-200", dimTheme.color)}>
-                  {hoveredScore === 1 && "1 — Extremadamente deficiente / Inadecuado"}
-                  {hoveredScore === 2 && "2 — Insatisfactorio / Limitado"}
-                  {hoveredScore === 3 && "3 — Neutro / Aceptable"}
-                  {hoveredScore === 4 && "4 — Muy satisfactorio / Sobresaliente"}
-                  {hoveredScore === 5 && "5 — Excelente / Estado del arte"}
+                  {((hoveredScore || selectedScore) === 1) && "1 — Extremadamente deficiente / Inadecuado"}
+                  {((hoveredScore || selectedScore) === 2) && "2 — Insatisfactorio / Limitado"}
+                  {((hoveredScore || selectedScore) === 3) && "3 — Neutro / Aceptable"}
+                  {((hoveredScore || selectedScore) === 4) && "4 — Muy satisfactorio / Sobresaliente"}
+                  {((hoveredScore || selectedScore) === 5) && "5 — Excelente / Estado del arte"}
                 </span>
               </div>
             </div>
@@ -245,10 +285,15 @@ export function EvaluationDeck({ initialItems, evaluatorId, fetchMore }: Evaluat
 
           <button 
             onClick={() => submitEvaluation(0, true)}
-            className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white font-medium transition-colors px-3 py-1.5 rounded-lg hover:bg-white/5"
+            disabled={selectedScore !== null || isSkipping}
+            className={cn(
+              "flex items-center gap-1.5 text-xs text-slate-400 hover:text-white font-medium transition-all px-3 py-1.5 rounded-lg hover:bg-white/5 cursor-pointer",
+              isSkipping && "translate-x-3 opacity-100 text-indigo-400 bg-white/10 shadow-[0_0_10px_rgba(99,102,241,0.2)]",
+              selectedScore !== null && "opacity-20 pointer-events-none"
+            )}
           >
             <span>Saltar</span>
-            <SkipForward className="w-3.5 h-3.5" />
+            <SkipForward className={cn("w-3.5 h-3.5 transition-transform", isSkipping && "translate-x-1 animate-pulse")} />
           </button>
         </div>
 
