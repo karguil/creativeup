@@ -70,3 +70,27 @@ export interface Evaluation {
   puntuacion: number; // Likert scale 1-5
   createdAt: Timestamp;
 }
+
+export interface ExpertOpinion {
+  score: number;         // Puntuación de 1 a 5
+  comentario: string;    // Opinión detallada en español
+  sugerencias: string[]; // Sugerencias accionables
+}
+
+export interface VideoAnalysis {
+  id: string;
+  userId: string;
+  videoUrl: string;
+  titulo: string;
+  descripcion: string;
+  platform: "youtube" | "tiktok" | "instagram" | "other";
+  globalScore: number;
+  experts: {
+    fotografia: ExpertOpinion;
+    edicion: ExpertOpinion;
+    narrativa: ExpertOpinion;
+    estrategia: ExpertOpinion;
+  };
+  createdAt: Timestamp;
+}
+

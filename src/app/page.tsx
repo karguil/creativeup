@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Layers, LogIn, Upload, Users } from "lucide-react";
+import { Box, Layers, LogIn, Upload, Users, Video } from "lucide-react";
 import { EscarapelaChart } from "@/components/EscarapelaChart";
 import Link from "next/link";
 
@@ -20,7 +20,7 @@ export default function Home() {
             <div className="p-2 bg-gradient-to-tr from-indigo-500 to-fuchsia-500 rounded-xl shadow-lg shadow-indigo-500/20">
               <Layers className="w-6 h-6 text-white" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight">Creative UP</h1>
+            <h1 className="text-2xl font-bold tracking-tight">CineTeam</h1>
           </div>
           <nav className="flex items-center gap-6">
             <button className="text-sm font-medium text-slate-300 hover:text-white transition-colors duration-200">
@@ -41,15 +41,19 @@ export default function Home() {
             <section className="p-8 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-sm relative overflow-hidden group hover:border-indigo-500/30 transition-colors">
               <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               <h2 className="text-3xl font-semibold mb-4 leading-tight">
-                Evaluación Consensuada de la <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-fuchsia-400">Creatividad</span>
+                Evaluación de Creatividad de <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-fuchsia-400">CineTeam</span>
               </h2>
               <p className="text-slate-400 text-lg leading-relaxed mb-8 max-w-2xl">
-                Creative UP utiliza el modelo CPSS para medir métricas puras relativas a la novedad, resolución y estilo, eliminando el sesgo gracias a la calibración ponderada de los evaluadores.
+                CineTeam utiliza el modelo CPSS para medir métricas relativas a la novedad, resolución y estilo, eliminando el sesgo gracias a la calibración de evaluadores, y ofrece análisis de videos en red con IA de forma instantánea.
               </p>
               <div className="flex flex-wrap gap-4">
-                <Link href="/creativo/producto" className="flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-medium transition-all shadow-lg shadow-indigo-500/20">
+                <Link href="/creativo/producto" className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white font-medium transition-all border border-white/5">
                   <Upload className="w-5 h-5" />
                   Someter Producto
+                </Link>
+                <Link href="/creativo/cineteam" className="flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-medium transition-all shadow-lg shadow-indigo-500/20">
+                  <Video className="w-5 h-5" />
+                  Analizar Video en Red
                 </Link>
                 <Link href="/evaluador" className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white font-medium transition-all border border-white/5">
                   <Users className="w-5 h-5" />
