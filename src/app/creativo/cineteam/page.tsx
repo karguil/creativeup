@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { 
   getVideoAnalyses, 
   createVideoAnalysis, 
@@ -13,7 +14,8 @@ import {
   Video, Sparkles, Trash2, ArrowLeft, 
   Calendar, Star, TrendingUp, Info, 
   Loader2, Clapperboard, PenTool, Edit3, 
-  BarChart2, Play, ExternalLink, RefreshCw 
+  BarChart2, Play, ExternalLink, RefreshCw,
+  HelpCircle
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -266,13 +268,23 @@ export default function CineTeamVideoAnalyzer() {
             </div>
           </div>
 
-          <button
-            onClick={() => router.push("/")}
-            className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white text-sm font-semibold border border-white/10 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Volver a Inicio</span>
-          </button>
+          <div className="flex gap-3">
+            <Link
+              href="/ayuda"
+              className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white text-sm font-semibold border border-white/10 transition-colors"
+              title="¿Cómo funciona el análisis con IA?"
+            >
+              <HelpCircle className="w-4 h-4 text-indigo-400" />
+              <span>Ayuda</span>
+            </Link>
+            <button
+              onClick={() => router.push("/")}
+              className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white text-sm font-semibold border border-white/10 transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Volver a Inicio</span>
+            </button>
+          </div>
         </header>
 
         {/* Mensaje de Error si lo hay */}

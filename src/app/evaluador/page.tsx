@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { getFragmentedQuestionnaire, QuestionnaireItemDTO } from "@/actions/evaluations";
 import { EvaluationDeck } from "@/components/EvaluationDeck";
-import { Users, Lock } from "lucide-react";
+import { Users, Lock, HelpCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function VistaEvaluador() {
   const { currentUser, userProfile, loading: authLoading } = useAuth();
@@ -81,7 +82,15 @@ export default function VistaEvaluador() {
               </p>
             </div>
           </div>
-          <div className="flex gap-2 shrink-0">
+          <div className="flex gap-2 items-center shrink-0">
+            <Link 
+              href="/ayuda" 
+              className="flex items-center gap-1.5 px-3 py-1 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full text-xs font-medium text-indigo-300 hover:text-indigo-200 transition-colors"
+              title="¿Cómo funciona el cuestionario?"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span>Ayuda</span>
+            </Link>
             {userProfile?.role !== "EVALUADOR" && (
               <div className="hidden sm:flex items-center gap-2 px-3 py-1 bg-amber-500/10 border border-amber-500/20 rounded-full text-xs font-medium text-amber-500">
                 <Lock className="w-3 h-3" />

@@ -8,6 +8,7 @@ import { EscarapelaChart } from "@/components/EscarapelaChart";
 import { createProduct, hideProduct } from "@/actions/products";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { 
   Rocket, Fingerprint, Lightbulb, Box, Plus, Trash2, 
   ArrowLeft, Sparkles, ChevronRight, Info, Gauge, 
@@ -312,6 +313,14 @@ export default function PortalDelCreador() {
           </div>
 
           <div className="flex flex-wrap gap-3 w-full sm:w-auto">
+            <Link
+              href="/ayuda"
+              className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white text-sm font-semibold border border-white/10 transition-colors"
+              title="Ver guía técnica y metodología"
+            >
+              <HelpCircle className="w-4 h-4 text-indigo-400" />
+              <span>Ayuda</span>
+            </Link>
             <button
               onClick={() => setShowCreateModal(true)}
               className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-semibold transition-all shadow-lg shadow-indigo-500/30 hover:scale-[1.02]"

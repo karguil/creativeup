@@ -13,7 +13,8 @@ import {
   ArrowLeft,
   RefreshCw,
   Info,
-  Layers
+  Layers,
+  HelpCircle
 } from "lucide-react";
 import { seedDatabase } from "@/actions/seed";
 import { recalibrateCPSS, updateEvaluatorLevel } from "@/actions/recalibration";
@@ -184,6 +185,15 @@ export default function AdminPage() {
           </div>
 
           <div className="flex items-center gap-3 self-start sm:self-auto">
+            <Link
+              href="/ayuda"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white border border-white/10 text-sm font-medium transition-all"
+              title="Ver guía técnica y fórmulas del modelo CPSS"
+            >
+              <HelpCircle className="w-4 h-4 text-indigo-400" />
+              <span>Metodología</span>
+            </Link>
+
             <button
               onClick={handleSeed}
               disabled={seeding || recalibrating}
