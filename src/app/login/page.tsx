@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
 import { doc, setDoc, getDoc } from "firebase/firestore";
 import { useRouter } from "next/navigation";
 import { Layers } from "lucide-react";
 import { EvaluatorLevel, Role } from "@/types/database";
+import { useAuth } from "@/context/AuthContext";
 
 export default function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -17,6 +18,15 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
+  const { currentUser, loading: authLoading } = useAuth();
+
+  // Redirigir si el usuario ya está autenticado
+  useEffect(() => {
+    if (!authLoading && currentUser) {
+      router.push("/");
+    }
+  }, [authLoading, currentUser, router]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -24,23 +34,50 @@ export default function LoginPage() {
 
     try {
       if (isLogin) {
-        await signInWithEmailAndPassword(auth, email, password);
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        try {
+          // Crear perfil por defecto si no existe (por si acaso falló antes)
+          const docRef = doc(db, "Users", user.uid);
+          const docSnap = await getDoc(docRef);
+          if (!docSnap.exists()) {
+            await setDoc(docRef, {
+              id: user.uid,
+              role: "EVALUADOR",
+              email: user.email,
+              nombre: user.email?.split('@')[0] || "Usuario",
+              evaluator_level: EvaluatorLevel.PUBLICO_GENERAL,
+              createdAt: new Date(),
+            });
+          }
+        } catch (dbErr) {
+          console.error("Error al verificar/crear el perfil en Firestore durante el login:", dbErr);
+          // Permitir el paso ya que el Auth fue exitoso, pero registrar el error en consola
+        }
+
         router.push("/");
       } else {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const user = userCredential.user;
-        
-        // Creamos el perfil explicitamente aquí para capturar el Rol preferido
-        await setDoc(doc(db, "Users", user.uid), {
-          id: user.uid,
-          role: role,
-          email: user.email,
-          nombre: user.email?.split('@')[0] || "Usuario",
-          ...(role === "EVALUADOR" && { evaluator_level: EvaluatorLevel.PUBLICO_GENERAL }),
-          createdAt: new Date(),
-        });
-        
-        router.push("/");
+
+        try {
+          // Creamos el perfil explicitamente aquí para capturar el Rol preferido
+          await setDoc(doc(db, "Users", user.uid), {
+            id: user.uid,
+            role: role,
+            email: user.email,
+            nombre: user.email?.split('@')[0] || "Usuario",
+            ...(role === "EVALUADOR" && { evaluator_level: EvaluatorLevel.PUBLICO_GENERAL }),
+            createdAt: new Date(),
+          });
+          router.push("/");
+        } catch (dbErr: any) {
+          // Si falla la base de datos, hacemos rollback deslogueando al usuario
+          console.error("Error al crear el perfil en Firestore durante el registro, haciendo rollback:", dbErr);
+          await auth.signOut();
+          throw dbErr;
+        }
       }
     } catch (err: any) {
       setError(err.message || "Ocurrió un error. Verifica tus credenciales.");
@@ -57,25 +94,31 @@ export default function LoginPage() {
       const userCredential = await signInWithPopup(auth, provider);
       const user = userCredential.user;
 
-      // Verificar si el usuario ya existe en Firestore
-      const docRef = doc(db, "Users", user.uid);
-      const docSnap = await getDoc(docRef);
+      try {
+        // Verificar si el usuario ya existe en Firestore
+        const docRef = doc(db, "Users", user.uid);
+        const docSnap = await getDoc(docRef);
 
-      if (!docSnap.exists()) {
-        // Creamos su perfil la primera vez que entra con Google
-        // Si estaba en el panel de Registro, usa el rol que eligió, sino asume EVALUADOR
-        const activeRole = isLogin ? "EVALUADOR" : role;
-        await setDoc(docRef, {
-          id: user.uid,
-          role: activeRole,
-          email: user.email,
-          nombre: user.displayName || user.email?.split('@')[0] || "Usuario",
-          ...(activeRole === "EVALUADOR" && { evaluator_level: EvaluatorLevel.PUBLICO_GENERAL }),
-          createdAt: new Date(),
-        });
+        if (!docSnap.exists()) {
+          // Creamos su perfil la primera vez que entra con Google
+          // Si estaba en el panel de Registro, usa el rol que eligió, sino asume EVALUADOR
+          const activeRole = isLogin ? "EVALUADOR" : role;
+          await setDoc(docRef, {
+            id: user.uid,
+            role: activeRole,
+            email: user.email,
+            nombre: user.displayName || user.email?.split('@')[0] || "Usuario",
+            ...(activeRole === "EVALUADOR" && { evaluator_level: EvaluatorLevel.PUBLICO_GENERAL }),
+            createdAt: new Date(),
+          });
+        }
+        router.push("/");
+      } catch (dbErr: any) {
+        // Rollback para evitar estado inconsistente de autenticado sin perfil
+        console.error("Error al escribir el perfil de Google en Firestore, haciendo rollback:", dbErr);
+        await auth.signOut();
+        throw dbErr;
       }
-
-      router.push("/");
     } catch (err: any) {
       setError(err.message || "No se pudo iniciar sesión con Google.");
     } finally {

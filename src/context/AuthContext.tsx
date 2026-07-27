@@ -2,9 +2,9 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged, User } from "firebase/auth";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
-import { UserProfile, Role, EvaluatorLevel } from "@/types/database";
+import { UserProfile } from "@/types/database";
 
 interface AuthContextType {
   currentUser: User | null;
@@ -26,42 +26,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    let unsubscribeProfile: (() => void) | null = null;
+
+    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
       setCurrentUser(user);
-      
+
+      if (unsubscribeProfile) {
+        unsubscribeProfile();
+        unsubscribeProfile = null;
+      }
+
       if (user) {
-        try {
-          // Fetch or create extended profile from Firestore
-          const docRef = doc(db, "Users", user.uid);
-          const docSnap = await getDoc(docRef);
-          
+        // Suscribirse al documento de perfil del usuario en tiempo real
+        const docRef = doc(db, "Users", user.uid);
+        unsubscribeProfile = onSnapshot(docRef, (docSnap) => {
           if (docSnap.exists()) {
             setUserProfile(docSnap.data() as UserProfile);
           } else {
-            // If logged in but no profile exists, create a default EVALUADOR profile
-            const newProfile: UserProfile = {
-              id: user.uid,
-              role: "EVALUADOR",
-              evaluator_level: EvaluatorLevel.PUBLICO_GENERAL,
-              email: user.email || "",
-              nombre: user.displayName || user.email?.split('@')[0] || "Usuario",
-              createdAt: new Date() as any,
-            };
-            await setDoc(docRef, newProfile);
-            setUserProfile(newProfile);
+            setUserProfile(null);
           }
-        } catch (error) {
-          console.error("Firebase AuthContext Error (Probably Firestore Rules):", error);
-          // Seguimos adelante aunque falle Firestore para no congelar la pantalla de carga
-        }
+          setLoading(false);
+        }, (error) => {
+          console.error("Firebase AuthContext Profile Subscription Error:", error);
+          setUserProfile(null);
+          setLoading(false);
+        });
       } else {
         setUserProfile(null);
+        setLoading(false);
       }
-      
-      setLoading(false);
     });
 
-    return unsubscribe;
+    return () => {
+      unsubscribeAuth();
+      if (unsubscribeProfile) {
+        unsubscribeProfile();
+      }
+    };
   }, []);
 
   return (
