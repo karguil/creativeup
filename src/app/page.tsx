@@ -71,26 +71,37 @@ export default function Home() {
           {/* Left Column: Info & Actions */}
           <div className="lg:col-span-2 space-y-8">
             <section className="p-8 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-sm relative overflow-hidden group hover:border-indigo-500/30 transition-colors">
-              <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-              <h2 className="text-3xl font-semibold mb-4 leading-tight">
-                Evaluación Científica de Creatividad <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-fuchsia-400">CreativeUP</span>
-              </h2>
-              <p className="text-slate-400 text-lg leading-relaxed mb-8 max-w-2xl">
-                CreativeUP aplica el modelo <strong>CPSS (Consenso Ponderado para Selección de Soluciones)</strong> de la tesis doctoral de Carlos Guillem para medir socialmente la creatividad (Novedad, Resolución y Estilo), calibrando los sesgos y ponderando a los evaluadores en tiempo real.
-              </p>
-              <div className="flex flex-wrap gap-4">
-                <Link href="/creativo/producto" className="flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-medium transition-all shadow-lg shadow-indigo-500/20">
-                  <Upload className="w-5 h-5" />
-                  Portal del Creador (Productos)
-                </Link>
-                <Link href="/evaluador" className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-medium transition-all border border-white/10">
-                  <Users className="w-5 h-5" />
-                  Panel del Evaluador (Test CPSS)
-                </Link>
-                <Link href="/admin" className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white font-medium transition-all border border-white/5">
-                  <Box className="w-5 h-5" />
-                  Recalibrar Consenso (Admin)
-                </Link>
+              <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+              <div className="relative z-10">
+                <h2 className="text-3xl font-semibold mb-4 leading-tight">
+                  Evaluación Científica de Creatividad <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-fuchsia-400">CreativeUP</span>
+                </h2>
+                <p className="text-slate-400 text-lg leading-relaxed mb-8 max-w-2xl">
+                  CreativeUP aplica el modelo <strong>CPSS (Consenso Ponderado para Selección de Soluciones)</strong> de la tesis doctoral de Carlos Guillem para medir socialmente la creatividad (Novedad, Resolución y Estilo), calibrando los sesgos y ponderando a los evaluadores en tiempo real.
+                </p>
+                <div className="flex flex-wrap gap-4">
+                  <Link 
+                    href="/creativo/producto" 
+                    className="flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 active:scale-95 text-white font-medium transition-all shadow-lg shadow-indigo-500/20 cursor-pointer"
+                  >
+                    <Upload className="w-5 h-5" />
+                    Portal del Creador (Productos)
+                  </Link>
+                  <Link 
+                    href="/evaluador" 
+                    className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 text-white font-medium transition-all border border-white/10 cursor-pointer"
+                  >
+                    <Users className="w-5 h-5" />
+                    Panel del Evaluador (Test CPSS)
+                  </Link>
+                  <Link 
+                    href="/admin" 
+                    className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 text-white font-medium transition-all border border-white/5 cursor-pointer"
+                  >
+                    <Box className="w-5 h-5" />
+                    Recalibrar Consenso (Admin)
+                  </Link>
+                </div>
               </div>
             </section>
 
