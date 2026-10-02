@@ -25,21 +25,33 @@ export default function VistaEvaluador() {
 
   // Cargar datos reales asociados al ID del Evaluador
   useEffect(() => {
-    if (!currentUser) return;
+    if (!currentUser) {
+      if (!authLoading) setLoading(false);
+      return;
+    }
 
+    let isMounted = true;
     const fetchInitial = async () => {
       setLoading(true);
-      const res = await getFragmentedQuestionnaire(currentUser.uid, 5);
-      if (Array.isArray(res)) {
-        setInitialItems(res);
-      } else {
-        setErrorMsg(res.error || "Ocurrió un error consultando el servidor.");
+      try {
+        const res = await getFragmentedQuestionnaire(currentUser.uid, 5);
+        if (!isMounted) return;
+        if (Array.isArray(res)) {
+          setInitialItems(res);
+        } else {
+          setErrorMsg(res.error || "Ocurrió un error consultando el servidor.");
+        }
+      } catch (err: any) {
+        if (!isMounted) return;
+        setErrorMsg(err.message || "Error al conectar con la base de datos.");
+      } finally {
+        if (isMounted) setLoading(false);
       }
-      setLoading(false);
     };
 
     fetchInitial();
-  }, [currentUser]);
+    return () => { isMounted = false; };
+  }, [currentUser, authLoading]);
 
   // Wrapper del action para poder pasarle el ID correcto por Closure
   const fetchMoreAction = async () => {
@@ -47,7 +59,7 @@ export default function VistaEvaluador() {
     return getFragmentedQuestionnaire(currentUser.uid, 5);
   };
 
-  if (authLoading || (!currentUser && loading)) {
+  if (authLoading) {
     return (
       <div className="min-h-screen bg-slate-950 flex items-center justify-center">
         <div className="w-12 h-12 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin" />

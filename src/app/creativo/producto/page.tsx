@@ -77,18 +77,18 @@ export default function PortalDelCreador() {
     // Escuchar Facetas
     const unsubF = onSnapshot(collection(db, "Facets"), (snap) => {
       setFacetas(snap.docs.map(d => ({ id: d.id, ...d.data() } as Facet)));
-    });
+    }, (err) => console.error("Error al cargar Facetas:", err));
 
     // Escuchar Evaluaciones
     const unsubE = onSnapshot(collection(db, "Evaluations"), (snap) => {
       setEvaluaciones(snap.docs.map(d => ({ id: d.id, ...d.data() } as Evaluation)));
-    });
+    }, (err) => console.error("Error al cargar Evaluaciones:", err));
 
     // Escuchar Evaluadores (para ponderaciones)
     const qEvaluadores = query(collection(db, "Users"), where("role", "==", "EVALUADOR"));
     const unsubEv = onSnapshot(qEvaluadores, (snap) => {
       setEvaluadores(snap.docs.map(d => ({ id: d.id, ...d.data() } as UserProfile)));
-    });
+    }, (err) => console.error("Error al cargar Evaluadores:", err));
 
     // Escuchar Productos activos (oculto: false)
     const qProd = query(collection(db, "Products"), where("oculto", "==", false));
@@ -103,6 +103,9 @@ export default function PortalDelCreador() {
       });
 
       setProductos(prodList);
+      setLoading(false);
+    }, (err) => {
+      console.error("Error al cargar Productos:", err);
       setLoading(false);
     });
 
