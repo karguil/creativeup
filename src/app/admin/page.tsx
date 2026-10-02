@@ -17,10 +17,10 @@ import {
   HelpCircle
 } from "lucide-react";
 import { seedDatabase } from "@/actions/seed";
-import { recalibrateCPSS, updateEvaluatorLevel } from "@/actions/recalibration";
+import { recalibrateCPSS, updateEvaluatorLevel, updateUserRole } from "@/actions/recalibration";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { UserProfile, EvaluatorLevel } from "@/types/database";
+import { UserProfile, EvaluatorLevel, Role } from "@/types/database";
 import Link from "next/link";
 import { RoleGuard } from "@/components/RoleGuard";
 
@@ -33,7 +33,7 @@ const LEVEL_LABELS: Record<number, string> = {
 };
 
 export default function AdminPage() {
-  const [evaluadores, setEvaluadores] = useState<UserProfile[]>([]);
+  const [usuarios, setUsuarios] = useState<UserProfile[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [totalEvalsCount, setTotalEvalsCount] = useState(0);
   const [totalProductsCount, setTotalProductsCount] = useState(0);
@@ -44,20 +44,23 @@ export default function AdminPage() {
   const [actionResult, setActionResult] = useState<{ success: boolean; message?: string; error?: string; details?: any } | null>(null);
   const [editToast, setEditToast] = useState<string | null>(null);
 
-  // 1. Escuchar perfiles de evaluadores en tiempo real (db: 'karguil')
+  // 1. Escuchar perfiles de TODOS los usuarios en tiempo real para que el admin pueda gestionarlos
   useEffect(() => {
-    const q = query(collection(db, "Users"), where("role", "==", "EVALUADOR"));
-    const unsubUsers = onSnapshot(q, (snap) => {
+    const unsubUsers = onSnapshot(collection(db, "Users"), (snap) => {
       const users: UserProfile[] = [];
       snap.forEach(doc => {
         users.push({ id: doc.id, ...doc.data() } as UserProfile);
       });
-      // Ordenar por nivel de confianza consolidado descendente
-      users.sort((a, b) => (b.nivel_confianza ?? 0) - (a.nivel_confianza ?? 0));
-      setEvaluadores(users);
+      // Ordenar: primero ADMIN, luego por confianza descendente
+      users.sort((a, b) => {
+        if (a.role === "ADMIN" && b.role !== "ADMIN") return -1;
+        if (b.role === "ADMIN" && a.role !== "ADMIN") return 1;
+        return (b.nivel_confianza ?? 0) - (a.nivel_confianza ?? 0);
+      });
+      setUsuarios(users);
       setLoadingUsers(false);
     }, (err) => {
-      console.error("Error listening to evaluators:", err);
+      console.error("Error listening to users:", err);
       setLoadingUsers(false);
     });
 
@@ -120,12 +123,29 @@ export default function AdminPage() {
     }
   };
 
+  // Cambiar Rol de usuario (ADMIN, CREATIVO, EVALUADOR)
+  const handleRoleChange = async (userId: string, userName: string, newRole: Role) => {
+    try {
+      const res = await updateUserRole(userId, newRole);
+      if (res.success) {
+        showTemporaryToast(`Rol de ${userName} cambiado a "${newRole}".`);
+      } else {
+        showTemporaryToast(`Error: ${res.error || "No se pudo cambiar el rol."}`);
+      }
+    } catch (err: any) {
+      showTemporaryToast(`Error: ${err.message}`);
+    }
+  };
+
   const showTemporaryToast = (msg: string) => {
     setEditToast(msg);
     setTimeout(() => {
       setEditToast(null);
     }, 4000);
   };
+
+  // Filtrar evaluadores para cálculos
+  const evaluadores = usuarios.filter(u => u.role === "EVALUADOR");
 
   // Calcular promedios para métricas globales
   const avgAgreement = evaluadores.length > 0 
@@ -354,84 +374,113 @@ export default function AdminPage() {
           </div>
         </section>
 
-        {/* Tabla Principal de Evaluadores */}
+        {/* Tabla Principal de Usuarios y Evaluadores */}
         <section className="bg-white/5 border border-white/10 rounded-3xl overflow-hidden backdrop-blur-md">
           <div className="px-6 py-5 border-b border-white/5 flex items-center justify-between">
             <h2 className="text-xl font-bold text-white flex items-center gap-2">
               <Users className="w-5 h-5 text-indigo-400" />
-              Tabla de Evaluadores Calibrados
+              Gestión de Usuarios y Calibración
             </h2>
             <div className="text-xs font-semibold text-slate-400 bg-white/5 border border-white/10 px-3 py-1 rounded-full">
-              {evaluadores.length} Registrados
+              {usuarios.length} Usuarios Registrados
             </div>
           </div>
 
           {loadingUsers ? (
             <div className="p-12 text-center text-slate-400">
               <div className="w-8 h-8 border-2 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin mx-auto mb-4" />
-              Sincronizando perfiles de evaluadores...
+              Sincronizando perfiles de usuarios...
             </div>
-          ) : evaluadores.length === 0 ? (
+          ) : usuarios.length === 0 ? (
             <div className="p-12 text-center text-slate-500">
-              No hay evaluadores registrados en el sistema. Asegúrate de registrar usuarios con rol &ldquo;EVALUADOR&rdquo; o inyectar la semilla de prueba.
+              No hay usuarios registrados en el sistema. Asegúrate de registrar usuarios o inyectar la semilla de prueba.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm border-collapse">
                 <thead>
                   <tr className="border-b border-white/5 text-slate-400 font-semibold uppercase tracking-wider text-xs bg-slate-950/40">
-                    <th className="px-6 py-4">Evaluador</th>
+                    <th className="px-6 py-4">Usuario</th>
+                    <th className="px-6 py-4">Rol en el Sistema</th>
                     <th className="px-6 py-4">Nivel Profesional</th>
                     <th className="px-6 py-4 text-center">Acuerdo ($A_i$)</th>
-                    <th className="px-6 py-4 text-center">Sesgo ($Sesgo_i$)</th>
-                    <th className="px-6 py-4 text-center">Inconsistencia ($SD_i$)</th>
+                    <th className="px-6 py-4 text-center">Sesgo</th>
                     <th className="px-6 py-4 text-right">Peso Calibrado ($NC_i$)</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
-                  {evaluadores.map((ev) => {
-                    const confidencePercent = Math.min(100, ((ev.nivel_confianza ?? 1) / 5) * 100);
+                  {usuarios.map((u) => {
+                    const confidencePercent = Math.min(100, ((u.nivel_confianza ?? 1) / 5) * 100);
+                    const isSuperAdminUser = (u.email || "").toLowerCase().includes("karguil.design");
                     return (
-                      <tr key={ev.id} className="hover:bg-white/5 transition-colors">
+                      <tr key={u.id} className="hover:bg-white/5 transition-colors">
                         <td className="px-6 py-4 space-y-1">
-                          <div className="font-bold text-white">{ev.nombre}</div>
-                          <div className="text-xs text-slate-400 font-mono">{ev.email}</div>
+                          <div className="font-bold text-white flex items-center gap-2">
+                            <span>{u.nombre}</span>
+                            {isSuperAdminUser && (
+                              <span className="px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                                Super Admin
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-slate-400 font-mono">{u.email}</div>
                         </td>
                         <td className="px-6 py-4">
                           <select
-                            value={ev.evaluator_level ?? 1}
-                            onChange={(e) => handleLevelChange(ev.id, ev.nombre, Number(e.target.value))}
-                            className="bg-slate-900 border border-slate-700/80 hover:border-indigo-500/50 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition-colors w-full sm:w-auto"
+                            value={u.role}
+                            disabled={isSuperAdminUser}
+                            onChange={(e) => handleRoleChange(u.id, u.nombre, e.target.value as Role)}
+                            className="bg-slate-900 border border-slate-700/80 hover:border-indigo-500/50 disabled:opacity-60 disabled:cursor-not-allowed rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition-colors w-full sm:w-auto font-medium"
                           >
-                            <option value={1}>{LEVEL_LABELS[1]}</option>
-                            <option value={2}>{LEVEL_LABELS[2]}</option>
-                            <option value={3}>{LEVEL_LABELS[3]}</option>
-                            <option value={4}>{LEVEL_LABELS[4]}</option>
-                            <option value={5}>{LEVEL_LABELS[5]}</option>
+                            <option value="ADMIN">ADMIN</option>
+                            <option value="CREATIVO">CREATIVO</option>
+                            <option value="EVALUADOR">EVALUADOR</option>
                           </select>
                         </td>
+                        <td className="px-6 py-4">
+                          {u.role === "EVALUADOR" ? (
+                            <select
+                              value={u.evaluator_level ?? 1}
+                              onChange={(e) => handleLevelChange(u.id, u.nombre, Number(e.target.value))}
+                              className="bg-slate-900 border border-slate-700/80 hover:border-indigo-500/50 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition-colors w-full sm:w-auto"
+                            >
+                              <option value={1}>{LEVEL_LABELS[1]}</option>
+                              <option value={2}>{LEVEL_LABELS[2]}</option>
+                              <option value={3}>{LEVEL_LABELS[3]}</option>
+                              <option value={4}>{LEVEL_LABELS[4]}</option>
+                              <option value={5}>{LEVEL_LABELS[5]}</option>
+                            </select>
+                          ) : (
+                            <span className="text-xs text-slate-500 italic">No aplica</span>
+                          )}
+                        </td>
                         <td className="px-6 py-4 text-center font-mono text-slate-300">
-                          {ev.grado_acuerdo !== undefined ? ev.grado_acuerdo.toFixed(3) : "0.000"}
+                          {u.role === "EVALUADOR" ? (
+                            u.grado_acuerdo !== undefined ? u.grado_acuerdo.toFixed(3) : "0.000"
+                          ) : (
+                            "—"
+                          )}
                         </td>
                         <td className="px-6 py-4 text-center">
-                          {renderBiasBadge(ev.sesgo)}
-                        </td>
-                        <td className="px-6 py-4 text-center font-mono text-slate-400">
-                          {ev.desviacion_estandar_sesgo !== undefined ? ev.desviacion_estandar_sesgo.toFixed(3) : "0.000"}
+                          {u.role === "EVALUADOR" ? renderBiasBadge(u.sesgo) : "—"}
                         </td>
                         <td className="px-6 py-4 text-right space-y-1">
-                          <div className="font-bold text-indigo-400 font-mono text-sm">
-                            {ev.nivel_confianza !== undefined ? ev.nivel_confianza.toFixed(2) : (ev.evaluator_level ?? 1.0).toFixed(2)}
-                            <span className="text-slate-500 text-xs font-normal"> / 5.00</span>
-                          </div>
-                          
-                          {/* Barra de progreso de confianza */}
-                          <div className="w-32 bg-slate-900 h-1.5 rounded-full overflow-hidden inline-block ml-auto border border-white/5">
-                            <div 
-                              className="h-full bg-gradient-to-r from-indigo-500 to-fuchsia-500 rounded-full shadow-[0_0_8px_rgba(99,102,241,0.5)] transition-all duration-500" 
-                              style={{ width: `${confidencePercent}%` }}
-                            />
-                          </div>
+                          {u.role === "EVALUADOR" ? (
+                            <>
+                              <div className="font-bold text-indigo-400 font-mono text-sm">
+                                {u.nivel_confianza !== undefined ? u.nivel_confianza.toFixed(2) : (u.evaluator_level ?? 1.0).toFixed(2)}
+                                <span className="text-slate-500 text-xs font-normal"> / 5.00</span>
+                              </div>
+                              <div className="w-28 bg-slate-900 h-1.5 rounded-full overflow-hidden inline-block ml-auto border border-white/5">
+                                <div 
+                                  className="h-full bg-gradient-to-r from-indigo-500 to-fuchsia-500 rounded-full shadow-[0_0_8px_rgba(99,102,241,0.5)] transition-all duration-500" 
+                                  style={{ width: `${confidencePercent}%` }}
+                                />
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-xs text-indigo-400/80 font-medium">Control Total</span>
+                          )}
                         </td>
                       </tr>
                     );

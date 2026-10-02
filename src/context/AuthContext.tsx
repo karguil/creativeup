@@ -37,21 +37,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (user) {
+        // Comprobar si es el administrador principal (karguil.design)
+        const isSuperAdmin = (user.email || "").toLowerCase().includes("karguil.design");
+
         // Suscribirse al documento de perfil del usuario en tiempo real
         const docRef = doc(db, "Users", user.uid);
         unsubscribeProfile = onSnapshot(docRef, async (docSnap) => {
           if (docSnap.exists()) {
-            setUserProfile(docSnap.data() as UserProfile);
+            const data = docSnap.data() as UserProfile;
+            if (isSuperAdmin && data.role !== "ADMIN") {
+              try {
+                const { updateDoc } = await import("firebase/firestore");
+                await updateDoc(docRef, { role: "ADMIN" });
+                data.role = "ADMIN";
+              } catch (e) {
+                console.error("Error auto-promoting karguil.design to ADMIN:", e);
+                data.role = "ADMIN";
+              }
+            }
+            setUserProfile(data);
             setLoading(false);
           } else {
             // Si el usuario existe en Auth pero no en Firestore, auto-crear perfil base
             try {
               const defaultProfile: any = {
                 id: user.uid,
-                role: "EVALUADOR",
+                role: isSuperAdmin ? "ADMIN" : "EVALUADOR",
                 email: user.email || "",
-                nombre: user.displayName || user.email?.split("@")[0] || "Usuario",
-                evaluator_level: 1,
+                nombre: user.displayName || user.email?.split("@")[0] || "Carlos",
+                evaluator_level: 5,
                 createdAt: new Date(),
               };
               const { setDoc } = await import("firebase/firestore");
@@ -62,10 +76,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               // Asignar un perfil de fallback en memoria para no congelar la UI
               setUserProfile({
                 id: user.uid,
-                role: "EVALUADOR",
+                role: isSuperAdmin ? "ADMIN" : "EVALUADOR",
                 email: user.email || "",
-                nombre: user.displayName || user.email?.split("@")[0] || "Usuario",
-                evaluator_level: 1,
+                nombre: user.displayName || user.email?.split("@")[0] || "Carlos",
+                evaluator_level: 5,
               } as UserProfile);
             } finally {
               setLoading(false);
@@ -76,10 +90,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           // Asignar fallback en memoria si Firestore bloquea por reglas de seguridad
           setUserProfile({
             id: user.uid,
-            role: "EVALUADOR",
+            role: isSuperAdmin ? "ADMIN" : "EVALUADOR",
             email: user.email || "",
-            nombre: user.displayName || user.email?.split("@")[0] || "Usuario",
-            evaluator_level: 1,
+            nombre: user.displayName || user.email?.split("@")[0] || "Carlos",
+            evaluator_level: 5,
           } as UserProfile);
           setLoading(false);
         });

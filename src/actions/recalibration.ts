@@ -222,3 +222,17 @@ export async function updateEvaluatorLevel(evaluatorId: string, level: Evaluator
     return { success: false, error: error.message };
   }
 }
+
+/**
+ * Server Action: Permite al administrador cambiar el ROL de cualquier usuario (ADMIN, CREATIVO, EVALUADOR).
+ */
+export async function updateUserRole(userId: string, newRole: "ADMIN" | "CREATIVO" | "EVALUADOR"): Promise<{ success: boolean; error?: string }> {
+  try {
+    await adminDb.collection("Users").doc(userId).update({
+      role: newRole
+    });
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}

@@ -29,6 +29,10 @@ export function RoleGuard({
     return () => clearTimeout(timer);
   }, []);
 
+  const isSuperAdmin = 
+    userProfile?.role === "ADMIN" || 
+    (currentUser?.email || "").toLowerCase().includes("karguil.design");
+
   useEffect(() => {
     if (loading) return;
 
@@ -38,13 +42,18 @@ export function RoleGuard({
       return;
     }
 
+    // El Administrador Principal tiene acceso a TODO el sistema
+    if (isSuperAdmin) {
+      return;
+    }
+
     // Si tiene perfil y su rol no está autorizado para esta vista, redirigir suavemente
     if (userProfile && !allowedRoles.includes(userProfile.role)) {
       if (fallbackUrl) {
         router.replace(fallbackUrl);
       }
     }
-  }, [currentUser, userProfile, loading, allowedRoles, fallbackUrl, router]);
+  }, [currentUser, userProfile, loading, allowedRoles, fallbackUrl, router, isSuperAdmin]);
 
   // Pantalla de carga suave mientras valida los roles
   if (loading || !currentUser) {
@@ -62,6 +71,11 @@ export function RoleGuard({
         )}
       </div>
     );
+  }
+
+  // El ADMIN principal nunca es bloqueado
+  if (isSuperAdmin) {
+    return <>{children}</>;
   }
 
   // Si aún no cargó el perfil o el rol no coincide
