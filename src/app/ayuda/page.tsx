@@ -53,7 +53,7 @@ export default function AyudaPage() {
                 Centro de Ayuda & Metodología
               </h1>
               <p className="text-sm text-slate-400 mt-1">
-                Conoce el funcionamiento científico de CineTeam, el modelo CPSS y los flujos del sistema.
+                Conoce el funcionamiento científico de CreativeUP, el modelo CPSS y los flujos del sistema.
               </p>
             </div>
           </div>
@@ -99,14 +99,14 @@ export default function AyudaPage() {
               <section className="p-8 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-md space-y-4">
                 <h2 className="text-xl font-bold text-white flex items-center gap-2.5">
                   <ShieldCheck className="w-5 h-5 text-indigo-400" />
-                  ¿Qué es CineTeam y el modelo CPSS?
+                  ¿Qué es CreativeUP y el modelo CPSS?
                 </h2>
                 <div className="text-slate-300 text-sm leading-relaxed space-y-4">
                   <p>
-                    <strong>CineTeam</strong> es una plataforma de análisis y evaluación diseñada para creadores de contenido, evaluadores y administradores de proyectos de innovación. Su propósito central es medir y optimizar la <strong>creatividad</strong> de productos, conceptos o videos mediante un enfoque riguroso y libre de sesgos individuales.
+                    <strong>CreativeUP</strong> es una plataforma de análisis y evaluación diseñada para creadores de productos, diseñadores, evaluadores y administradores de proyectos de innovación. Su propósito central es medir y optimizar la <strong>creatividad</strong> de productos, conceptos o artefactos mediante un enfoque riguroso y libre de sesgos individuales.
                   </p>
                   <p>
-                    Para lograr esto, CineTeam implementa la metodología <strong>CPSS (Consenso Ponderado para Selección de Soluciones)</strong>. A diferencia de las evaluaciones tradicionales donde se promedian directamente las puntuaciones de un grupo, el modelo CPSS analiza matemáticamente el comportamiento de cada evaluador (su grado de acuerdo histórico con el grupo, su sesgo y su volatilidad) para ajustar de forma dinámica el peso que tiene su voto en el consenso final.
+                    Para lograr esto, CreativeUP implementa la metodología <strong>CPSS (Consenso Ponderado para Selección de Soluciones)</strong>. A diferencia de las evaluaciones tradicionales donde se promedian directamente las puntuaciones de un grupo, el modelo CPSS analiza matemáticamente el comportamiento de cada evaluador (su grado de acuerdo histórico con el grupo, su sesgo y su volatilidad) para ajustar de forma dinámica el peso que tiene su voto en el consenso final.
                   </p>
                 </div>
               </section>
@@ -138,7 +138,7 @@ export default function AyudaPage() {
                   </div>
                   <h3 className="font-bold text-white text-base">Análisis con Inteligencia Artificial</h3>
                   <p className="text-xs text-slate-400 leading-relaxed">
-                    A través del <strong>CineTeam Video Analyzer</strong>, los creadores pueden someter enlaces de redes sociales para recibir pautas y opiniones instantáneas de 4 expertos virtuales accionados por la API de Gemini.
+                    A través del <strong>CreativeUP Video & Concept Analyzer</strong>, los creadores pueden someter enlaces de redes sociales para recibir pautas y opiniones instantáneas de 4 expertos virtuales accionados por la API de Gemini.
                   </p>
                 </div>
               </div>
@@ -305,7 +305,7 @@ export default function AyudaPage() {
                   </div>
                   <div className="space-y-1.5 p-4 rounded-xl bg-slate-900/60 border border-white/5">
                     <strong className="text-white block font-semibold mb-1">Recalibrar CPSS (Batch)</strong>
-                    Al dar clic en este botón, el servidor procesa de forma retrospectiva todas las evaluaciones cruzadas de la base de datos `karguil`, recalcula el sesgo e inconsistencia, y reajusta el peso consolidado de cada evaluador.
+                    Al dar clic en este botón, el servidor procesa de forma retrospectiva todas las evaluaciones cruzadas de la base de datos de CreativeUP, recalcula el sesgo e inconsistencia, y reajusta el peso consolidado de cada evaluador.
                   </div>
                   <div className="space-y-1.5 p-4 rounded-xl bg-slate-900/60 border border-white/5">
                     <strong className="text-white block font-semibold mb-1">Inyección de Semilla (Seed)</strong>
@@ -374,7 +374,7 @@ export default function AyudaPage() {
           <div className="space-y-1">
             <h4 className="font-semibold text-sm text-white">¿Necesitas soporte técnico adicional?</h4>
             <p className="text-xs text-slate-400 leading-relaxed">
-              Recuerda que todas las operaciones locales de base de datos se ejecutan de manera aislada contra tu instancia de Cloud Firestore llamada <span className="font-mono text-indigo-300">karguil</span>. Si encuentras errores inesperados, verifica que tu conexión de red local no esté bloqueando los puertos de Firebase y que las reglas de seguridad de Firestore permitan el acceso.
+              Recuerda que todas las operaciones locales de base de datos se ejecutan contra tu proyecto de Cloud Firestore de <span className="font-mono text-indigo-300">CreativeUP</span>. Si encuentras errores inesperados, verifica que tu conexión de red local no esté bloqueando los puertos de Firebase y que las reglas de seguridad de Firestore permitan el acceso.
             </p>
           </div>
         </section>

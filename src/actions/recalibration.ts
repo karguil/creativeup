@@ -190,7 +190,7 @@ export async function recalibrateCPSS(): Promise<RecalibrationResult> {
 
     return {
       success: true,
-      message: `¡Recalibración CPSS completada con éxito en la base de datos 'karguil'!`,
+      message: `¡Recalibración CPSS completada con éxito en la base de datos de CreativeUP!`,
       details: {
         evaluadoresProcesados: evaluators.length,
         productosProcesados: productosProcesados,

@@ -367,7 +367,7 @@ export default function PortalDelCreador() {
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                   Tus Prototipos ({productos.length})
                 </span>
-                <span className="text-xs text-indigo-400 font-medium">BBDD: karguil</span>
+                <span className="text-xs text-indigo-400 font-medium">BBDD: CreativeUP</span>
               </div>
 
               <div className="space-y-3 max-h-[650px] overflow-y-auto pr-1 no-scrollbar">
@@ -707,7 +707,7 @@ export default function PortalDelCreador() {
                   ) : (
                     <Check className="w-5 h-5" />
                   )}
-                  <span>Registrar en karguil</span>
+                  <span>Guardar Producto</span>
                 </button>
                 
                 <button

@@ -20,6 +20,7 @@ export const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 // Manejo seguro de analytics para SSR en Next.js
 export const analytics = typeof window !== "undefined" ? getAnalytics(app) : null;
 
-export const db = getFirestore(app, "karguil");
+// Usar la base de datos de Firestore del proyecto CreativeUP
+export const db = getFirestore(app);
 export const auth = getAuth(app);
 export const storage = getStorage(app);

@@ -182,7 +182,7 @@ export default function AdminPage() {
               Consenso & Calibración CPSS
             </h1>
             <p className="text-slate-400 text-sm">
-              Gestión científica de evaluadores, análisis de sesgo y recalibración de pesos en la base de datos <span className="font-mono text-indigo-300">karguil</span>.
+              Gestión científica de evaluadores, análisis de sesgo y recalibración de pesos en la base de datos <span className="font-mono text-indigo-300">CreativeUP</span>.
             </p>
           </div>
 
@@ -313,7 +313,7 @@ export default function AdminPage() {
               <Fingerprint className="w-5 h-5 text-fuchsia-400" />
             </div>
             <div className="text-3xl font-extrabold text-white">{totalEvalsCount}</div>
-            <p className="text-xs text-slate-500 mt-2">Votos cruzados en base de datos karguil</p>
+            <p className="text-xs text-slate-500 mt-2">Votos cruzados en base de datos CreativeUP</p>
           </div>
 
           <div className="p-6 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-md">

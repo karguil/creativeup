@@ -51,6 +51,6 @@ if (!getApps().length) {
 }
 
 const adminApp = getApp();
-export const adminDb = getFirestore(adminApp, "karguil");
+export const adminDb = getFirestore(adminApp);
 export const adminAuth = getAuth(adminApp);
 

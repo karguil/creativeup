@@ -232,7 +232,7 @@ export default function CineTeamVideoAnalyzer() {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center">
         <Loader2 className="w-12 h-12 text-indigo-500 animate-spin mb-4" />
-        <span className="text-slate-400 font-medium">Cargando sesión de CineTeam...</span>
+        <span className="text-slate-400 font-medium">Cargando sesión de CreativeUP...</span>
       </div>
     );
   }
@@ -282,7 +282,7 @@ export default function CineTeamVideoAnalyzer() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-2xl font-bold tracking-tight text-white bg-clip-text bg-gradient-to-r from-white via-slate-100 to-slate-300">
-                  CineTeam Video Analyzer
+                  CreativeUP Video Analyzer
                 </h1>
                 <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-[10px] font-semibold text-indigo-400 uppercase tracking-widest">
                   AI EXPERTS

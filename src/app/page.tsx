@@ -20,11 +20,14 @@ export default function Home() {
             <div className="p-2 bg-gradient-to-tr from-indigo-500 to-fuchsia-500 rounded-xl shadow-lg shadow-indigo-500/20">
               <Layers className="w-6 h-6 text-white" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight">CineTeam</h1>
+            <h1 className="text-2xl font-bold tracking-tight">CreativeUP</h1>
           </div>
           <nav className="flex items-center gap-6">
             <Link href="/ayuda" className="text-sm font-medium text-slate-300 hover:text-white transition-colors duration-200">
-              Metodología CPSS & Ayuda
+              Metodología CPSS & Tesis
+            </Link>
+            <Link href="/admin" className="text-sm font-medium text-slate-300 hover:text-white transition-colors duration-200">
+              Panel Admin
             </Link>
             <Link href="/login" className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/15 text-white font-medium transition-all backdrop-blur-md border border-white/5 shadow-sm">
               <LogIn className="w-4 h-4" />
@@ -41,23 +44,23 @@ export default function Home() {
             <section className="p-8 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-sm relative overflow-hidden group hover:border-indigo-500/30 transition-colors">
               <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               <h2 className="text-3xl font-semibold mb-4 leading-tight">
-                Evaluación de Creatividad de <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-fuchsia-400">CineTeam</span>
+                Evaluación Científica de Creatividad <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-fuchsia-400">CreativeUP</span>
               </h2>
               <p className="text-slate-400 text-lg leading-relaxed mb-8 max-w-2xl">
-                CineTeam utiliza el modelo CPSS para medir métricas relativas a la novedad, resolución y estilo, eliminando el sesgo gracias a la calibración de evaluadores, y ofrece análisis de videos en red con IA de forma instantánea.
+                CreativeUP aplica el modelo <strong>CPSS (Consenso Ponderado para Selección de Soluciones)</strong> de la tesis doctoral de Carlos Guillem para medir socialmente la creatividad (Novedad, Resolución y Estilo), calibrando los sesgos y ponderando a los evaluadores en tiempo real.
               </p>
               <div className="flex flex-wrap gap-4">
-                <Link href="/creativo/producto" className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white font-medium transition-all border border-white/5">
+                <Link href="/creativo/producto" className="flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-medium transition-all shadow-lg shadow-indigo-500/20">
                   <Upload className="w-5 h-5" />
-                  Someter Producto
+                  Portal del Creador (Productos)
                 </Link>
-                <Link href="/creativo/cineteam" className="flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-medium transition-all shadow-lg shadow-indigo-500/20">
-                  <Video className="w-5 h-5" />
-                  Analizar Video en Red
-                </Link>
-                <Link href="/evaluador" className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white font-medium transition-all border border-white/5">
+                <Link href="/evaluador" className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-medium transition-all border border-white/10">
                   <Users className="w-5 h-5" />
-                  Ir al Panel de Evaluador
+                  Panel del Evaluador (Test CPSS)
+                </Link>
+                <Link href="/admin" className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white font-medium transition-all border border-white/5">
+                  <Box className="w-5 h-5" />
+                  Recalibrar Consenso (Admin)
                 </Link>
               </div>
             </section>

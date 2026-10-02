@@ -102,7 +102,7 @@ export function EvaluationDeck({ initialItems, evaluatorId, fetchMore }: Evaluat
         </div>
         <h3 className="text-2xl font-bold text-white mb-2">¡Ronda Completada con Éxito!</h3>
         <p className="text-slate-400 mb-8 text-sm leading-relaxed max-w-sm">
-          Has completado todas las evaluaciones asignadas para este lote. Tus puntuaciones han sido almacenadas de forma permanente en la base de datos <strong className="text-white">karguil</strong>.
+          Has completado todas las evaluaciones asignadas para este lote. Tus puntuaciones han sido almacenadas de forma permanente en la base de datos <strong className="text-white">CreativeUP</strong>.
         </p>
         <button 
           onClick={loadMoreItems}
