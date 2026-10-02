@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { RoleGuard } from "@/components/RoleGuard";
 import { 
   getVideoAnalyses, 
   createVideoAnalysis, 
@@ -71,15 +72,42 @@ export default function CineTeamVideoAnalyzer() {
   }, [authLoading, currentUser, router]);
 
   // Cargar historial
+  useEffect(() => {
+    if (!currentUser) return;
+    let isCancelled = false;
+
+    const fetchHistory = async () => {
+      try {
+        const data = await getVideoAnalyses(currentUser.uid);
+        if (!isCancelled) {
+          setHistory(data);
+          setErrorMsg(null);
+        }
+      } catch (e) {
+        console.error(e);
+        if (!isCancelled) {
+          setErrorMsg("Error al conectar con la base de datos.");
+        }
+      } finally {
+        if (!isCancelled) {
+          setLoadingHistory(false);
+        }
+      }
+    };
+
+    fetchHistory();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [currentUser]);
+
   const loadHistory = async () => {
     if (!currentUser) return;
     try {
       setLoadingHistory(true);
       const data = await getVideoAnalyses(currentUser.uid);
       setHistory(data);
-      if (data.length > 0 && !selectedAnalysis) {
-        setSelectedAnalysis(data[0]);
-      }
       setErrorMsg(null);
     } catch (e) {
       console.error(e);
@@ -88,12 +116,6 @@ export default function CineTeamVideoAnalyzer() {
       setLoadingHistory(false);
     }
   };
-
-  useEffect(() => {
-    if (currentUser) {
-      loadHistory();
-    }
-  }, [currentUser]);
 
   // Procesar nuevo análisis
   const handleAnalyze = async (e: React.FormEvent) => {
@@ -195,13 +217,16 @@ export default function CineTeamVideoAnalyzer() {
     }
   };
 
+  // Obtener análisis activo (seleccionado o el primero del historial)
+  const activeAnalysis = selectedAnalysis || (history.length > 0 ? history[0] : null);
+
   // Obtener ID de YouTube para embeber
   const activeYtId = useMemo(() => {
-    if (selectedAnalysis && selectedAnalysis.platform === "youtube") {
-      return getYoutubeId(selectedAnalysis.videoUrl);
+    if (activeAnalysis && activeAnalysis.platform === "youtube") {
+      return getYoutubeId(activeAnalysis.videoUrl);
     }
     return null;
-  }, [selectedAnalysis]);
+  }, [activeAnalysis]);
 
   if (authLoading) {
     return (
@@ -215,7 +240,8 @@ export default function CineTeamVideoAnalyzer() {
   if (!currentUser) return null;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-50 font-inter select-none relative pb-16">
+    <RoleGuard allowedRoles={["CREATIVO", "ADMIN"]}>
+      <div className="min-h-screen bg-slate-950 text-slate-50 font-inter select-none relative pb-16">
       
       {/* Luces de fondo de diseño premium */}
       <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
@@ -680,5 +706,6 @@ export default function CineTeamVideoAnalyzer() {
       </div>
 
     </div>
+    </RoleGuard>
   );
 }

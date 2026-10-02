@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip } from "recharts";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +28,29 @@ const mockData = [
 ];
 
 export function EscarapelaChart({ data = mockData, className }: EscarapelaChartProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setMounted(true);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (!mounted || !data || data.length === 0) {
+    return (
+      <div className={cn("w-full h-full flex flex-col items-center justify-center p-4 bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 shadow-2xl min-h-[400px]", className)}>
+        <h3 className="text-xl font-semibold mb-4 text-white/90">Análisis CPSS</h3>
+        <div className="w-full h-[300px] flex items-center justify-center text-slate-500 text-sm">
+          <div className="flex flex-col items-center gap-2">
+            <div className="w-6 h-6 border-2 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin" />
+            <span>Cargando gráfico de Escarapela...</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={cn("w-full h-full flex flex-col items-center justify-center p-4 bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 shadow-2xl", className)}>
       <h3 className="text-xl font-semibold mb-4 text-white/90">Análisis CPSS</h3>
@@ -81,3 +105,4 @@ export function EscarapelaChart({ data = mockData, className }: EscarapelaChartP
     </div>
   );
 }
+

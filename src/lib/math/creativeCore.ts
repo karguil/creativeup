@@ -1,4 +1,79 @@
+/**
+ * ============================================================================
+ * CORE MATEMÁTICO CPSS - CREATIVEUP
+ * Basado en la tesis doctoral: "Tecnologías de la información para medir socialmente la creatividad"
+ * (Carlos Guillem Aldave, 2018)
+ * ============================================================================
+ */
+
 import { Evaluation } from "@/types/database";
+
+/**
+ * ECUACIÓN 6: Grado de Acuerdo (Reliability)
+ * Calcula el acuerdo promedio a partir de un array de diferencias absolutas con otros evaluadores.
+ * GA = Sum(d_jk) / (m - 1)
+ *
+ * @param diferenciasConOtros Array con las diferencias absolutas medias con respecto a los otros evaluadores.
+ * @returns Grado de acuerdo promedio (0 = acuerdo total / coincidencia perfecta).
+ */
+export function calcularGradoAcuerdoPure(diferenciasConOtros: number[]): number {
+  if (!diferenciasConOtros || diferenciasConOtros.length === 0) {
+    return 0;
+  }
+  const suma = diferenciasConOtros.reduce((acc, val) => acc + (isNaN(val) ? 0 : Math.abs(val)), 0);
+  return suma / diferenciasConOtros.length;
+}
+
+/**
+ * ECUACIÓN 7: Diferencia Promedio o Sesgo (Bias)
+ * Mide la tendencia del evaluador a ser benevolente (+) o estricto (-).
+ * Sesgo = Sum(v_ij - v_ic) / n_j
+ *
+ * @param diferenciasConCanonica Array de diferencias con signo: (nota_evaluador - nota_canonica)
+ * @returns Sesgo promedio. Valores > 0 indican benevolencia/clemencia, < 0 dureza/estrictez.
+ */
+export function calcularSesgoPure(diferenciasConCanonica: number[]): number {
+  if (!diferenciasConCanonica || diferenciasConCanonica.length === 0) {
+    return 0;
+  }
+  const suma = diferenciasConCanonica.reduce((acc, val) => acc + (isNaN(val) ? 0 : val), 0);
+  return suma / diferenciasConCanonica.length;
+}
+
+/**
+ * ECUACIÓN 8: Desviación Estándar del Sesgo
+ * Mide la dispersión/volatilidad en los juicios del evaluador.
+ * s_DCj = sqrt( Sum( ((v_ij - v_ic) - SesgoPromedio)^2 ) / (n - 1) )
+ * En caso de muestra n <= 1, se maneja la división por cero retornando 0.
+ *
+ * @param diferenciasConCanonica Array de diferencias con signo (v_ij - v_ic).
+ * @param sesgoPromedio (Opcional) El sesgo previamente calculado. Si no se suministra, se calcula automáticamente.
+ * @returns Desviación estándar del sesgo (>= 0).
+ */
+export function calcularDesviacionEstandarSesgoPure(
+  diferenciasConCanonica: number[],
+  sesgoPromedio?: number
+): number {
+  if (!diferenciasConCanonica || diferenciasConCanonica.length <= 1) {
+    return 0;
+  }
+
+  const media = sesgoPromedio !== undefined ? sesgoPromedio : calcularSesgoPure(diferenciasConCanonica);
+  const sumaCuadrados = diferenciasConCanonica.reduce((acc, val) => {
+    const diff = (isNaN(val) ? 0 : val) - media;
+    return acc + Math.pow(diff, 2);
+  }, 0);
+
+  // Muestra poblacional o muestral: en estadística muestral n - 1
+  const divisor = diferenciasConCanonica.length - 1;
+  if (divisor <= 0) return 0;
+
+  return Math.sqrt(sumaCuadrados / divisor);
+}
+
+// ============================================================================
+// FUNCIONES INTEGRADORAS CON MODELOS DE BASE DE DATOS (Evaluation[])
+// ============================================================================
 
 /**
  * Mapea las evaluaciones para obtener la nota canónica (promedio global) 
@@ -6,6 +81,8 @@ import { Evaluation } from "@/types/database";
  * Retorna un diccionario: canonicalLogs[producto_id][faceta_id] = notaMedia
  */
 export function calcularNotasCanonicas(evaluations: Evaluation[]): Record<string, Record<string, number>> {
+  if (!evaluations || evaluations.length === 0) return {};
+
   const dictionary: Record<string, Record<string, { sum: number; count: number }>> = {};
 
   evaluations.forEach((ev) => {
@@ -30,19 +107,16 @@ export function calcularNotasCanonicas(evaluations: Evaluation[]): Record<string
 }
 
 /**
- * Ecuación 6: Grado de Acuerdo (Reliability)
- * Calcula qué tanto difiere el usuario de las calificaciones dadas por otros usuarios
- * en los mismos productos y facetas. Valores cercanos a 0 significan alto acuerdo.
+ * Ecuación 6 aplicada sobre el conjunto de datos de evaluaciones.
  */
 export function calcularGradoAcuerdo(evaluatorId: string, allEvaluations: Evaluation[]): number {
+  if (!allEvaluations || allEvaluations.length === 0) return 0;
   const userEvaluations = allEvaluations.filter((e) => e.evaluador_id === evaluatorId);
   if (userEvaluations.length === 0) return 0;
 
-  let totalDiferencia = 0;
-  let matchesCount = 0;
+  const diferenciasMediasPorFaceta: number[] = [];
 
   userEvaluations.forEach((userEv) => {
-    // Buscar cómo evaluaron los demás esta misma faceta del mismo producto
     const othersEv = allEvaluations.filter(
       (e) => 
         e.producto_id === userEv.producto_id && 
@@ -51,62 +125,51 @@ export function calcularGradoAcuerdo(evaluatorId: string, allEvaluations: Evalua
     );
 
     if (othersEv.length > 0) {
-      // Sumatoria( diferencias_con_otros_evaluadores ) / (total_evaluadores - 1)
       const sumDiffOthers = othersEv.reduce((acc, oEv) => acc + Math.abs(userEv.puntuacion - oEv.puntuacion), 0);
-      const avgDiffWithOthers = sumDiffOthers / othersEv.length;
-      totalDiferencia += avgDiffWithOthers;
-      matchesCount++;
+      diferenciasMediasPorFaceta.push(sumDiffOthers / othersEv.length);
     }
   });
 
-  return matchesCount > 0 ? totalDiferencia / matchesCount : 0;
+  return calcularGradoAcuerdoPure(diferenciasMediasPorFaceta);
 }
 
 /**
- * Ecuación 7: Diferencia Promedio (Sesgo)
- * Positivo: El usuario tiende a puntuar más alto que el consenso (clemente).
- * Negativo: El usuario tiende a puntuar más bajo que el consenso (duro).
+ * Ecuación 7 aplicada sobre el conjunto de datos de evaluaciones.
  */
 export function calcularSesgo(
   evaluatorId: string, 
   allEvaluations: Evaluation[], 
   notasCanonicas: Record<string, Record<string, number>>
 ): number {
+  if (!allEvaluations || allEvaluations.length === 0) return 0;
   const userEvaluations = allEvaluations.filter((e) => e.evaluador_id === evaluatorId);
   if (userEvaluations.length === 0) return 0;
 
-  let sumDifferences = 0;
-
-  userEvaluations.forEach((userEv) => {
-    const notaCanonica = notasCanonicas[userEv.producto_id]?.[userEv.faceta_id] || userEv.puntuacion;
-    // (nota_evaluador - nota_canonica)
-    sumDifferences += (userEv.puntuacion - notaCanonica);
+  const diferencias: number[] = userEvaluations.map((userEv) => {
+    const notaCanonica = notasCanonicas[userEv.producto_id]?.[userEv.faceta_id] ?? userEv.puntuacion;
+    return userEv.puntuacion - notaCanonica;
   });
 
-  return sumDifferences / userEvaluations.length;
+  return calcularSesgoPure(diferencias);
 }
 
 /**
- * Ecuación 8: Desviación Estándar del Sesgo
- * Mide la volatilidad del sesgo del usuario.
+ * Ecuación 8 aplicada sobre el conjunto de datos de evaluaciones.
  */
 export function calcularDesviacionEstandarSesgo(
   evaluatorId: string, 
   allEvaluations: Evaluation[], 
   notasCanonicas: Record<string, Record<string, number>>,
-  sesgoPromedio: number
+  sesgoPromedio?: number
 ): number {
+  if (!allEvaluations || allEvaluations.length === 0) return 0;
   const userEvaluations = allEvaluations.filter((e) => e.evaluador_id === evaluatorId);
   if (userEvaluations.length === 0) return 0;
 
-  let sumSquaredDifferences = 0;
-
-  userEvaluations.forEach((userEv) => {
-    const notaCanonica = notasCanonicas[userEv.producto_id]?.[userEv.faceta_id] || userEv.puntuacion;
-    const diferenciaIndividual = userEv.puntuacion - notaCanonica;
-    // (diferencia_individual - diferencia_promedio)^2
-    sumSquaredDifferences += Math.pow(diferenciaIndividual - sesgoPromedio, 2);
+  const diferencias: number[] = userEvaluations.map((userEv) => {
+    const notaCanonica = notasCanonicas[userEv.producto_id]?.[userEv.faceta_id] ?? userEv.puntuacion;
+    return userEv.puntuacion - notaCanonica;
   });
 
-  return Math.sqrt(sumSquaredDifferences / userEvaluations.length);
+  return calcularDesviacionEstandarSesgoPure(diferencias, sesgoPromedio);
 }

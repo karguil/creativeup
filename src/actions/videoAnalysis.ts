@@ -290,28 +290,28 @@ function generateSimulatedAnalysis(platform: string, title: string, description:
 
   // Comentarios y sugerencias personalizados
   let photoComment = "La iluminación es aceptable pero carece de contraste dramático. Hay potencial de mejora en la composición usando la regla de tercios para que los sujetos destaquen más frente al fondo.";
-  let photoSugs = [
+  const photoSugs = [
     "Utiliza luz natural frontal o añade un reflector portátil si grabas en exteriores.",
     "Asegura el encuadre manteniendo la cámara a la altura de los ojos de las personas entrevistadas.",
     "Aplica un etalonaje de color (grading) ligeramente cálido para dar una sensación más acogedora."
   ];
 
   let editComment = "El ritmo del montaje es constante pero podría beneficiarse de cortes más ágiles. Los momentos de silencio o transiciones lentas reducen el enganche visual y la retención inicial.";
-  let editSugs = [
+  const editSugs = [
     "Elimina los tiempos muertos y muletillas al inicio de cada frase usando cortes rápidos (jump cuts).",
     "Añade subtítulos dinámicos auto-generados en el tercio inferior para captar la atención de usuarios en silencio.",
     "Utiliza efectos de sonido sutiles (woosh/pop) para enfatizar cambios de tema o aparición de textos."
   ];
 
   let narrativeComment = "El gancho del inicio es directo pero le falta suspenso. La narrativa sigue una estructura lógica, pero requiere un cierre con mayor impacto emocional o una pregunta de interacción.";
-  let narrativeSugs = [
+  const narrativeSugs = [
     "Inicia el video directamente con la frase más impactante o graciosa de la entrevista (in media res).",
     "Mantén una estructura clásica de Problema -> Desarrollo -> Conclusión divertida.",
     "Añade un gancho visual en los primeros 3 segundos con una pregunta intrigante en pantalla."
   ];
 
-  let strategyComment = `El formato del video encaja con la audiencia de ${platform.toUpperCase()}, pero el llamado a la acción al final es débil. Necesitas estructurar el contenido para maximizar los comentarios y las compartidas.`;
-  let strategySugs = [
+  const strategyComment = `El formato del video encaja con la audiencia de ${platform.toUpperCase()}, pero el llamado a la acción al final es débil. Necesitas estructurar el contenido para maximizar los comentarios y las compartidas.`;
+  const strategySugs = [
     "Invita a la audiencia a comentar su propia experiencia en la sección de comentarios en el segundo 45.",
     "Diseña una miniatura (thumbnail) o portada con un primer plano expresivo y texto grande de alto contraste.",
     "Aprovecha las tendencias musicales de la plataforma para empujar el alcance del algoritmo."

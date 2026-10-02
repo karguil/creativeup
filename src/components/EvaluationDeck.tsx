@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { QuestionnaireItemDTO } from "@/actions/evaluations";
-import { Lightbulb, SkipForward, CheckCircle2, HelpCircle, Star, Sparkles, Layers } from "lucide-react";
+import { SkipForward, CheckCircle2, HelpCircle } from "lucide-react";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { cn } from "@/lib/utils";
@@ -215,7 +215,7 @@ export function EvaluationDeck({ initialItems, evaluatorId, fetchMore }: Evaluat
             <div className="p-4 rounded-2xl bg-white/5 border border-white/5 relative overflow-hidden">
               <div className="absolute top-0 left-0 bottom-0 w-1 bg-gradient-to-b from-indigo-500 to-fuchsia-500" />
               <p className="text-slate-300 leading-relaxed text-sm font-light italic">
-                "{activeItem.faceta.descripcion}"
+                &ldquo;{activeItem.faceta.descripcion}&rdquo;
               </p>
             </div>
           </div>

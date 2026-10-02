@@ -282,7 +282,7 @@ export default function AyudaPage() {
                     </div>
                     <div className="flex gap-3">
                       <span className="w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center text-[10px] font-bold text-fuchsia-400 border border-fuchsia-500/30 shrink-0">2</span>
-                      <p className="leading-relaxed"><strong>Evaluación Rápida:</strong> Se presenta una interfaz tipo "Deck de cartas". El evaluador califica de 1 a 5 puntos la faceta activa y pasa a la siguiente, evitando fatiga cognitiva o sesgo por orden de productos.</p>
+                      <p className="leading-relaxed"><strong>Evaluación Rápida:</strong> Se presenta una interfaz tipo &ldquo;Deck de cartas&rdquo;. El evaluador califica de 1 a 5 puntos la faceta activa y pasa a la siguiente, evitando fatiga cognitiva o sesgo por orden de productos.</p>
                     </div>
                   </div>
                 </div>

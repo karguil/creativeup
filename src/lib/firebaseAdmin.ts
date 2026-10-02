@@ -1,22 +1,24 @@
-import * as admin from 'firebase-admin';
+import { initializeApp, getApps, getApp, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
 import * as fs from 'fs';
 import path from 'path';
 
-// Protect from multiple initializations during hot-reload in development
-if (!admin.apps.length) {
-  // Use relative or absolute path from the environment variable (as configured in .env.local)
+// Prevenir múltiples inicializaciones durante hot-reload en Next.js
+if (!getApps().length) {
   const serviceAccountPath = process.env.FIREBASE_ADMIN_SDK_CONFIG_PATH;
   let initializedWithFile = false;
 
   if (serviceAccountPath) {
     try {
-      // Dynamic read to avoid Webpack/Turbopack trying to bundle everything in ../../
-      const fullPath = path.resolve(process.cwd(), serviceAccountPath);
+      const fullPath = path.isAbsolute(serviceAccountPath)
+        ? serviceAccountPath
+        : path.resolve(process.cwd(), serviceAccountPath);
+
       if (fs.existsSync(fullPath)) {
         const serviceAccount = JSON.parse(fs.readFileSync(fullPath, 'utf8'));
-        admin.initializeApp({
-          credential: admin.credential.cert(serviceAccount),
+        initializeApp({
+          credential: cert(serviceAccount),
         });
         console.log("Firebase Admin initialized using FIREBASE_ADMIN_SDK_CONFIG_PATH");
         initializedWithFile = true;
@@ -27,27 +29,28 @@ if (!admin.apps.length) {
   }
 
   if (!initializedWithFile && process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) {
-    // Fallback for Vercel / serverless deployments
-    admin.initializeApp({
-      credential: admin.credential.cert({
+    // Fallback para despliegues Serverless / Vercel
+    initializeApp({
+      credential: cert({
         projectId: process.env.FIREBASE_PROJECT_ID,
         clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-        // Replace escaped newlines with actual newlines
         privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
       }),
     });
     console.log("Firebase Admin initialized using explicit ENVs");
   } else if (!initializedWithFile) {
-    // Attempt default initialization (might work in GCP/Firebase Functions but warns otherwise)
-    console.warn("No specific Firebase Admin config found. Attempting default initialization...");
+    console.warn("No specific Firebase Admin credentials found. Attempting default initialization...");
     try {
-      admin.initializeApp();
+      initializeApp({
+        projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "creativeup-914b8",
+      });
     } catch (error) {
       console.error("Failed to initialize Firebase Admin:", error);
     }
   }
 }
 
-export const adminDb = getFirestore("karguil");
-export const adminAuth = admin.auth();
+const adminApp = getApp();
+export const adminDb = getFirestore(adminApp, "karguil");
+export const adminAuth = getAuth(adminApp);
 

@@ -7,6 +7,7 @@ import { Users, Lock, HelpCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { RoleGuard } from "@/components/RoleGuard";
 
 export default function VistaEvaluador() {
   const { currentUser, userProfile, loading: authLoading } = useAuth();
@@ -59,7 +60,8 @@ export default function VistaEvaluador() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-50 font-inter p-4 sm:p-8 flex flex-col selection:bg-indigo-500/30">
+    <RoleGuard allowedRoles={["EVALUADOR", "ADMIN"]}>
+      <div className="min-h-screen bg-slate-950 text-slate-50 font-inter p-4 sm:p-8 flex flex-col selection:bg-indigo-500/30">
       {/* Background Lights */}
       <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
         <div className="absolute top-[-20%] left-[-10%] w-[500px] h-[500px] rounded-full bg-slate-800/20 blur-[130px]" />
@@ -129,5 +131,6 @@ export default function VistaEvaluador() {
         </main>
       </div>
     </div>
+    </RoleGuard>
   );
 }

@@ -22,6 +22,7 @@ import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { UserProfile, EvaluatorLevel } from "@/types/database";
 import Link from "next/link";
+import { RoleGuard } from "@/components/RoleGuard";
 
 const LEVEL_LABELS: Record<number, string> = {
   1: "Público General",
@@ -155,7 +156,8 @@ export default function AdminPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-50 font-inter selection:bg-indigo-500/30">
+    <RoleGuard allowedRoles={["ADMIN"]}>
+      <div className="min-h-screen bg-slate-950 text-slate-50 font-inter selection:bg-indigo-500/30">
       
       {/* Luces de Fondo */}
       <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
@@ -371,7 +373,7 @@ export default function AdminPage() {
             </div>
           ) : evaluadores.length === 0 ? (
             <div className="p-12 text-center text-slate-500">
-              No hay evaluadores registrados en el sistema. Asegúrate de registrar usuarios con rol "EVALUADOR" o inyectar la semilla de prueba.
+              No hay evaluadores registrados en el sistema. Asegúrate de registrar usuarios con rol &ldquo;EVALUADOR&rdquo; o inyectar la semilla de prueba.
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -442,5 +444,6 @@ export default function AdminPage() {
 
       </div>
     </div>
+    </RoleGuard>
   );
 }

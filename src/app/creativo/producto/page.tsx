@@ -9,6 +9,7 @@ import { createProduct, hideProduct } from "@/actions/products";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { RoleGuard } from "@/components/RoleGuard";
 import { 
   Rocket, Fingerprint, Lightbulb, Box, Plus, Trash2, 
   ArrowLeft, Sparkles, ChevronRight, Info, Gauge, 
@@ -113,23 +114,19 @@ export default function PortalDelCreador() {
     };
   }, [currentUser]);
 
-  // Selección automática del primer producto si existe y no hay ninguno seleccionado
-  useEffect(() => {
-    if (productos.length > 0 && !selectedProductId) {
-      setSelectedProductId(productos[0].id);
-    }
-  }, [productos, selectedProductId]);
+  // Selección automática o manual del producto activo
+  const effectiveProductId = selectedProductId || (productos.length > 0 ? productos[0].id : null);
 
   // Obtener producto actualmente seleccionado
   const selectedProduct = useMemo(() => {
-    return productos.find(p => p.id === selectedProductId) || null;
-  }, [productos, selectedProductId]);
+    return productos.find(p => p.id === effectiveProductId) || null;
+  }, [productos, effectiveProductId]);
 
   // Filtrar evaluaciones del producto activo
   const activeEvaluations = useMemo(() => {
-    if (!selectedProductId) return [];
-    return evaluaciones.filter(ev => ev.producto_id === selectedProductId);
-  }, [evaluaciones, selectedProductId]);
+    if (!effectiveProductId) return [];
+    return evaluaciones.filter(ev => ev.producto_id === effectiveProductId);
+  }, [evaluaciones, effectiveProductId]);
 
   // Calcular métricas ponderadas vs crudas en vivo para la visualización
   const cpssMetrics = useMemo(() => {
@@ -281,7 +278,8 @@ export default function PortalDelCreador() {
   if (!currentUser) return null;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-50 font-inter select-none relative pb-16">
+    <RoleGuard allowedRoles={["CREATIVO", "ADMIN"]}>
+      <div className="min-h-screen bg-slate-950 text-slate-50 font-inter select-none relative pb-16">
       
       {/* Background Lights */}
       <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
@@ -729,5 +727,6 @@ export default function PortalDelCreador() {
       )}
 
     </div>
+    </RoleGuard>
   );
 }
