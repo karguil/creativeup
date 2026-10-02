@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { db, storage } from "@/lib/firebase";
 import { Product, Facet, Evaluation, UserProfile } from "@/types/database";
 import { EscarapelaChart } from "@/components/EscarapelaChart";
 import { createProduct, hideProduct } from "@/actions/products";
@@ -13,7 +13,8 @@ import { RoleGuard } from "@/components/RoleGuard";
 import { 
   Rocket, Fingerprint, Lightbulb, Box, Plus, Trash2, 
   ArrowLeft, Sparkles, ChevronRight, Info, Gauge, 
-  TrendingUp, BarChart3, HelpCircle, X, Check, Lock, Loader2
+  TrendingUp, BarChart3, HelpCircle, X, Check, Lock, Loader2,
+  UploadCloud, Image as ImageIcon
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -62,6 +63,9 @@ export default function PortalDelCreador() {
   const [formTitulo, setFormTitulo] = useState("");
   const [formDescripcion, setFormDescripcion] = useState("");
   const [formUrl, setFormUrl] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [filePreview, setFilePreview] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   // Redirección si no está autenticado
   useEffect(() => {
@@ -217,6 +221,59 @@ export default function PortalDelCreador() {
 
   }, [selectedProduct, facetas, activeEvaluations, evaluadores]);
 
+  // Manejar selección de archivo local (desde el escritorio/ordenador)
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setErrorMsg("Por favor, selecciona un archivo de imagen válido (PNG, JPG, WEBP).");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setErrorMsg("La imagen no debe superar los 5 MB.");
+      return;
+    }
+
+    setErrorMsg(null);
+    setSelectedFile(file);
+    const objectUrl = URL.createObjectURL(file);
+    setFilePreview(objectUrl);
+    setFormUrl(""); // Limpiar URL externa al elegir archivo local
+  };
+
+  const removeSelectedFile = () => {
+    setSelectedFile(null);
+    if (filePreview) {
+      URL.revokeObjectURL(filePreview);
+      setFilePreview(null);
+    }
+  };
+
+  // Subir archivo a Firebase Storage o convertir a dataURL si Storage falla
+  const uploadImageFile = async (file: File, userId: string): Promise<string> => {
+    try {
+      const { ref, uploadBytes, getDownloadURL } = await import("firebase/storage");
+      const fileExt = file.name.split('.').pop() || 'jpg';
+      const storagePath = `products/${userId}/${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
+      const fileRef = ref(storage, storagePath);
+      
+      const snap = await uploadBytes(fileRef, file);
+      const downloadUrl = await getDownloadURL(snap.ref);
+      return downloadUrl;
+    } catch (storageErr) {
+      console.warn("Storage upload failed, falling back to base64 DataURL:", storageErr);
+      // Fallback a Base64 comprimido para que siempre funcione aunque Storage no tenga reglas abiertas
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+  };
+
   // Manejar el submit del nuevo producto
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -226,12 +283,23 @@ export default function PortalDelCreador() {
     setActionLoading(true);
 
     try {
-      // 1. Intentar por Server Action
+      // 1. Determinar URL final (archivo subido o URL manual o preset)
+      let finalMediaUrl = formUrl.trim();
+
+      if (selectedFile) {
+        finalMediaUrl = await uploadImageFile(selectedFile, currentUser.uid);
+      }
+
+      if (!finalMediaUrl) {
+        finalMediaUrl = "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&q=80&w=800";
+      }
+
+      // 2. Intentar por Server Action
       const res = await createProduct(
         currentUser.uid,
         formTitulo,
         formDescripcion,
-        formUrl
+        finalMediaUrl
       );
 
       if (res.success) {
@@ -239,15 +307,16 @@ export default function PortalDelCreador() {
         setFormTitulo("");
         setFormDescripcion("");
         setFormUrl("");
+        removeSelectedFile();
         if (res.productId) setSelectedProductId(res.productId);
       } else {
-        // 2. Si el servidor falla (ej. credenciales de Vercel), fallback transparente con Firestore cliente
+        // 3. Fallback directo con Firestore cliente
         const { addDoc, collection, serverTimestamp } = await import("firebase/firestore");
         const docRef = await addDoc(collection(db, "Products"), {
           creador_id: currentUser.uid,
           titulo: formTitulo,
           descripcion: formDescripcion,
-          url_multimedia: formUrl || "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&q=80&w=800",
+          url_multimedia: finalMediaUrl,
           oculto: false,
           puntuaciones_globales: {
             novedad: 0,
@@ -261,6 +330,7 @@ export default function PortalDelCreador() {
         setFormTitulo("");
         setFormDescripcion("");
         setFormUrl("");
+        removeSelectedFile();
         setSelectedProductId(docRef.id);
       }
     } catch (clientErr: any) {
@@ -276,6 +346,7 @@ export default function PortalDelCreador() {
     setFormTitulo(preset.titulo);
     setFormDescripcion(preset.descripcion);
     setFormUrl(preset.url_multimedia);
+    removeSelectedFile();
   };
 
   // Manejar Borrado lógico (ocultar)
@@ -703,7 +774,7 @@ export default function PortalDelCreador() {
 
             <form onSubmit={handleCreateSubmit} className="space-y-5">
               
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div className="space-y-4">
                 <div className="space-y-2">
                   <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest ml-1">
                     Título del Invento
@@ -718,17 +789,87 @@ export default function PortalDelCreador() {
                   />
                 </div>
                 
+                {/* Selector de Imagen: Subir desde Escritorio o Pegar URL */}
                 <div className="space-y-2">
-                  <label className="block text-xs font-semibold text-slate-400 uppercase tracking-widest ml-1">
-                    Imagen del Prototipo (URL)
-                  </label>
-                  <input
-                    type="url"
-                    value={formUrl}
-                    onChange={e => setFormUrl(e.target.value)}
-                    className="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-all placeholder:text-slate-600"
-                    placeholder="https://images.unsplash.com/... (Opcional)"
-                  />
+                  <div className="flex items-center justify-between ml-1">
+                    <label className="text-xs font-semibold text-slate-400 uppercase tracking-widest">
+                      Imagen del Prototipo
+                    </label>
+                    <span className="text-[11px] text-indigo-400">Desde tu ordenador o por URL</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {/* Opción 1: Subir desde Escritorio / Archivo Local */}
+                    <div className="relative border-2 border-dashed border-white/10 hover:border-indigo-500/50 bg-white/5 hover:bg-white/[0.07] transition-all rounded-2xl p-4 flex flex-col items-center justify-center text-center group cursor-pointer min-h-[120px]">
+                      {filePreview ? (
+                        <div className="relative w-full h-full flex flex-col items-center justify-center">
+                          <img 
+                            src={filePreview} 
+                            alt="Previsualización" 
+                            className="h-20 w-auto object-cover rounded-lg border border-white/20 shadow-md mb-2"
+                          />
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-slate-200 font-medium truncate max-w-[180px]">
+                              {selectedFile?.name}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeSelectedFile();
+                              }}
+                              className="p-1 rounded-full bg-rose-500/20 text-rose-300 hover:bg-rose-500/40 transition-colors"
+                              title="Quitar archivo"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleFileChange}
+                            className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                          />
+                          <div className="p-2.5 rounded-full bg-indigo-500/10 text-indigo-400 mb-2 group-hover:scale-110 transition-transform">
+                            <UploadCloud className="w-5 h-5" />
+                          </div>
+                          <p className="text-xs font-semibold text-white">Subir desde tu ordenador</p>
+                          <p className="text-[10px] text-slate-500 mt-0.5">PNG, JPG o WEBP (máx. 5MB)</p>
+                        </>
+                      )}
+                    </div>
+
+                    {/* Opción 2: URL de imagen online */}
+                    <div className="flex flex-col justify-center space-y-2 p-3 bg-white/5 border border-white/5 rounded-2xl">
+                      <div className="flex items-center gap-2 text-xs text-slate-300 font-medium">
+                        <ImageIcon className="w-4 h-4 text-indigo-400" />
+                        <span>O escribe una URL directa:</span>
+                      </div>
+                      <input
+                        type="url"
+                        value={formUrl}
+                        onChange={e => {
+                          setFormUrl(e.target.value);
+                          if (e.target.value) removeSelectedFile();
+                        }}
+                        className="w-full bg-black/20 border border-white/10 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/40 transition-all placeholder:text-slate-600"
+                        placeholder="https://images.unsplash.com/..."
+                      />
+                      {formUrl && (
+                        <div className="relative h-14 w-full rounded-lg overflow-hidden border border-white/10 mt-1">
+                          <img 
+                            src={formUrl} 
+                            alt="Preview URL" 
+                            className="w-full h-full object-cover"
+                            onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
 
