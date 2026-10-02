@@ -8,6 +8,79 @@ import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { RoleGuard } from "@/components/RoleGuard";
+import { db } from "@/lib/firebase";
+import { collection, getDocs, query, where } from "firebase/firestore";
+import { Facet, Product } from "@/types/database";
+
+// Fallback cliente para generar preguntas directamente contra Firestore si el backend Admin no tiene claves
+async function fetchClientQuestionnaire(userId: string, limitItems: number = 5): Promise<QuestionnaireItemDTO[] | { error: string }> {
+  try {
+    // 1. Obtener productos activos
+    const qProd = query(collection(db, "Products"), where("oculto", "==", false));
+    const prodSnap = await getDocs(qProd);
+    const productos: (Omit<Product, "createdAt"> & { id: string })[] = [];
+    prodSnap.forEach(d => {
+      const data = d.data();
+      productos.push({
+        id: d.id,
+        creador_id: data.creador_id,
+        titulo: data.titulo,
+        descripcion: data.descripcion,
+        url_multimedia: data.url_multimedia,
+        puntuaciones_globales: data.puntuaciones_globales,
+        oculto: data.oculto ?? false,
+      });
+    });
+
+    // 2. Obtener facetas
+    const facetSnap = await getDocs(collection(db, "Facets"));
+    const facetas: (Omit<Facet, "createdAt"> & { id: string })[] = [];
+    facetSnap.forEach(d => {
+      const data = d.data();
+      facetas.push({
+        id: d.id,
+        nombre: data.nombre,
+        dimension: data.dimension,
+        descripcion: data.descripcion,
+        coeficiente_relevancia: data.coeficiente_relevancia ?? 1.0,
+      });
+    });
+
+    if (productos.length === 0 || facetas.length === 0) {
+      return [];
+    }
+
+    // 3. Obtener evaluaciones ya hechas por el usuario
+    const qEvals = query(collection(db, "Evaluations"), where("evaluador_id", "==", userId));
+    const evalsSnap = await getDocs(qEvals);
+    const yaEvaluadas = new Set<string>();
+    evalsSnap.forEach(d => {
+      const data = d.data();
+      yaEvaluadas.add(`${data.producto_id}_${data.faceta_id}`);
+    });
+
+    // 4. Crear combinaciones no evaluadas
+    const candidates: QuestionnaireItemDTO[] = [];
+    for (const prod of productos) {
+      for (const fac of facetas) {
+        if (!yaEvaluadas.has(`${prod.id}_${fac.id}`)) {
+          candidates.push({ producto: prod, faceta: fac });
+        }
+      }
+    }
+
+    // Mezclar aleatoriamente
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+
+    return candidates.slice(0, limitItems);
+  } catch (err: any) {
+    console.error("Error in fetchClientQuestionnaire:", err);
+    return { error: err.message || "Error al obtener preguntas." };
+  }
+}
 
 export default function VistaEvaluador() {
   const { currentUser, userProfile, loading: authLoading } = useAuth();
@@ -39,11 +112,28 @@ export default function VistaEvaluador() {
         if (Array.isArray(res)) {
           setInitialItems(res);
         } else {
-          setErrorMsg(res.error || "Ocurrió un error consultando el servidor.");
+          // Fallback cliente si el servidor no tiene las credenciales Admin
+          const fallbackItems = await fetchClientQuestionnaire(currentUser.uid, 5);
+          if (!isMounted) return;
+          if (Array.isArray(fallbackItems)) {
+            setInitialItems(fallbackItems);
+          } else {
+            setErrorMsg(res.error || "Ocurrió un error consultando el servidor.");
+          }
         }
       } catch (err: any) {
         if (!isMounted) return;
-        setErrorMsg(err.message || "Error al conectar con la base de datos.");
+        try {
+          const fallbackItems = await fetchClientQuestionnaire(currentUser.uid, 5);
+          if (!isMounted) return;
+          if (Array.isArray(fallbackItems)) {
+            setInitialItems(fallbackItems);
+          } else {
+            setErrorMsg(err.message || "Error al conectar con la base de datos.");
+          }
+        } catch (e: any) {
+          setErrorMsg(e.message || "Error al conectar con la base de datos.");
+        }
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -53,10 +143,16 @@ export default function VistaEvaluador() {
     return () => { isMounted = false; };
   }, [currentUser, authLoading]);
 
-  // Wrapper del action para poder pasarle el ID correcto por Closure
+  // Wrapper del action con fallback para poder pasarle el ID correcto
   const fetchMoreAction = async () => {
     if (!currentUser) return { error: "No user authenticated" };
-    return getFragmentedQuestionnaire(currentUser.uid, 5);
+    try {
+      const res = await getFragmentedQuestionnaire(currentUser.uid, 5);
+      if (Array.isArray(res)) return res;
+      return await fetchClientQuestionnaire(currentUser.uid, 5);
+    } catch {
+      return await fetchClientQuestionnaire(currentUser.uid, 5);
+    }
   };
 
   if (authLoading) {

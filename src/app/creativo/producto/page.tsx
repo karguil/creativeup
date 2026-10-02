@@ -225,25 +225,49 @@ export default function PortalDelCreador() {
     setErrorMsg(null);
     setActionLoading(true);
 
-    const res = await createProduct(
-      currentUser.uid,
-      formTitulo,
-      formDescripcion,
-      formUrl
-    );
+    try {
+      // 1. Intentar por Server Action
+      const res = await createProduct(
+        currentUser.uid,
+        formTitulo,
+        formDescripcion,
+        formUrl
+      );
 
-    setActionLoading(false);
-    if (res.success) {
-      setShowCreateModal(false);
-      // Resetear formulario
-      setFormTitulo("");
-      setFormDescripcion("");
-      setFormUrl("");
-      if (res.productId) {
-        setSelectedProductId(res.productId);
+      if (res.success) {
+        setShowCreateModal(false);
+        setFormTitulo("");
+        setFormDescripcion("");
+        setFormUrl("");
+        if (res.productId) setSelectedProductId(res.productId);
+      } else {
+        // 2. Si el servidor falla (ej. credenciales de Vercel), fallback transparente con Firestore cliente
+        const { addDoc, collection, serverTimestamp } = await import("firebase/firestore");
+        const docRef = await addDoc(collection(db, "Products"), {
+          creador_id: currentUser.uid,
+          titulo: formTitulo,
+          descripcion: formDescripcion,
+          url_multimedia: formUrl || "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&q=80&w=800",
+          oculto: false,
+          puntuaciones_globales: {
+            novedad: 0,
+            resolucion: 0,
+            estilo: 0
+          },
+          createdAt: serverTimestamp()
+        });
+
+        setShowCreateModal(false);
+        setFormTitulo("");
+        setFormDescripcion("");
+        setFormUrl("");
+        setSelectedProductId(docRef.id);
       }
-    } else {
-      setErrorMsg(res.error || "Ocurrió un error al registrar el producto.");
+    } catch (clientErr: any) {
+      console.error("Error creating product (client fallback):", clientErr);
+      setErrorMsg(clientErr.message || "Ocurrió un error al registrar el producto.");
+    } finally {
+      setActionLoading(false);
     }
   };
 
@@ -259,13 +283,36 @@ export default function PortalDelCreador() {
     if (!confirm("¿Estás seguro de que deseas eliminar este producto? Se mantendrá en la base de datos pero se ocultará de los evaluadores.")) return;
 
     setActionLoading(true);
-    const res = await hideProduct(id);
-    setActionLoading(false);
+    let success = false;
+    let errorStr: string | null = null;
 
-    if (res.success) {
+    try {
+      const res = await hideProduct(id);
+      if (res.success) {
+        success = true;
+      } else {
+        // Fallback cliente
+        const { doc, updateDoc } = await import("firebase/firestore");
+        await updateDoc(doc(db, "Products", id), { oculto: true });
+        success = true;
+      }
+    } catch (e: any) {
+      console.error("Error hiding product:", e);
+      try {
+        const { doc, updateDoc } = await import("firebase/firestore");
+        await updateDoc(doc(db, "Products", id), { oculto: true });
+        success = true;
+      } catch (clientErr: any) {
+        errorStr = clientErr.message;
+      }
+    } finally {
+      setActionLoading(false);
+    }
+
+    if (success) {
       setSelectedProductId(null);
-    } else {
-      alert(res.error || "Error al eliminar.");
+    } else if (errorStr) {
+      alert("Error al eliminar: " + errorStr);
     }
   };
 
