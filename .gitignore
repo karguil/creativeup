@@ -22,16 +22,23 @@
 
 # misc
 .DS_Store
+**/.DS_Store
+Thumbs.db
 *.pem
+*.key
+*.p12
 
 # debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+*.log
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files
+.env
+.env.*
+!.env.example
 
 # vercel
 .vercel
@@ -43,3 +50,9 @@ next-env.d.ts
 # firebase credentials
 *-service-account.json
 *firebase-adminsdk*.json
+serviceAccountKey.json
+
+# IDE / editors
+.idea/
+.vscode/*
+!.vscode/extensions.json

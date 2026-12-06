@@ -5,13 +5,13 @@ import { getAuth } from "firebase/auth";
 import { getStorage } from "firebase/storage";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyCDnC0KSCBVgQPCQNGyZ1ueD3wPULjTq6g",
-  authDomain: "creativeup-914b8.firebaseapp.com",
-  projectId: "creativeup-914b8",
-  storageBucket: "creativeup-914b8.firebasestorage.app",
-  messagingSenderId: "139486208384",
-  appId: "1:139486208384:web:0d6a234e8a3c303bb0e165",
-  measurementId: "G-9PCBXGPGYY"
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
 // Initialize Firebase only once

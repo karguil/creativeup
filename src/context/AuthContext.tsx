@@ -4,6 +4,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged, User } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
+import { isSuperAdminEmail } from "@/lib/utils";
 import { UserProfile } from "@/types/database";
 
 interface AuthContextType {
@@ -37,8 +38,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (user) {
-        // Comprobar si es el administrador principal (karguil.design)
-        const isSuperAdmin = (user.email || "").toLowerCase().includes("karguil.design");
+        // Comprobar si el correo coincide con el super-administrador configurado en ENV
+        const isSuperAdmin = isSuperAdminEmail(user.email);
 
         // Suscribirse al documento de perfil del usuario en tiempo real
         const docRef = doc(db, "Users", user.uid);
@@ -51,7 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 await updateDoc(docRef, { role: "ADMIN" });
                 data.role = "ADMIN";
               } catch (e) {
-                console.error("Error auto-promoting karguil.design to ADMIN:", e);
+                console.error("Error auto-promoting super admin to ADMIN:", e);
                 data.role = "ADMIN";
               }
             }
@@ -64,7 +65,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 id: user.uid,
                 role: isSuperAdmin ? "ADMIN" : "EVALUADOR",
                 email: user.email || "",
-                nombre: user.displayName || user.email?.split("@")[0] || "Carlos",
+                nombre: user.displayName || user.email?.split("@")[0] || "Usuario",
                 evaluator_level: 5,
                 createdAt: new Date(),
               };
@@ -78,7 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 id: user.uid,
                 role: isSuperAdmin ? "ADMIN" : "EVALUADOR",
                 email: user.email || "",
-                nombre: user.displayName || user.email?.split("@")[0] || "Carlos",
+                nombre: user.displayName || user.email?.split("@")[0] || "Usuario",
                 evaluator_level: 5,
               } as UserProfile);
             } finally {

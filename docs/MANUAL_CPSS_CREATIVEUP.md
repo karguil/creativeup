@@ -27,7 +27,7 @@ Basado en la tesis doctoral de **Carlos Guillem Aldave (2018)** (*"Tecnologías 
 
 ## 2. FUNDAMENTOS MATEMÁTICOS DEL MODELO CPSS
 
-El corazón algorítmico de CreativeUP reside en [`src/lib/math/creativeCore.ts`](file:///Users/carlos/Desktop/karguil%20apps/creative-up/src/lib/math/creativeCore.ts), donde se implementan estrictamente las ecuaciones de la tesis:
+El corazón algorítmico de CreativeUP reside en [`src/lib/math/creativeCore.ts`](../src/lib/math/creativeCore.ts), donde se implementan estrictamente las ecuaciones de la tesis:
 
 ```
                             [ EVALUADORES ]
@@ -188,8 +188,8 @@ Diseñado para juzgar prototipos de manera fluida, atractiva y sin fatiga cognit
 
 ### C. Rol Administrador (`/admin`)
 El centro de control de calidad y calibración estadística del sistema:
-1. **Super Administrador Principal (`karguil.design`):**
-   - La cuenta oficial de Carlos Guillem (`karguil.design`) cuenta con **Bypass Total**, garantizando acceso inmediato e irrestricto a todos los paneles de la plataforma sin importar los filtros de rol.
+1. **Super Administrador Principal (configurable por ENV):**
+   - La cuenta definida opcionalmente en la variable de entorno `NEXT_PUBLIC_SUPER_ADMIN_EMAIL` recibe rol `ADMIN` automático y acceso a todos los paneles de la plataforma.
    - Aparece con la insignia distintiva **SUPER ADMIN**.
 2. **Gestión Total de Usuarios y Roles:**
    - Visualiza en una tabla en tiempo real a **todos los usuarios registrados** en Firestore.
@@ -214,7 +214,7 @@ El centro de control de calidad y calibración estadística del sistema:
 - **Gráficos:** Recharts (Radar Chart con ResponsiveContainer y Tooltips interactivos).
 - **Backend & Almacenamiento:**
   - **Firebase Authentication:** Inicio de sesión seguro con Google y Email/Contraseña.
-  - **Cloud Firestore:** Base de datos nativa `(default)` en Google Cloud (`creativeup-914b8`).
+  - **Cloud Firestore:** Base de datos nativa `(default)` configurada mediante variables de entorno (`NEXT_PUBLIC_FIREBASE_PROJECT_ID`).
   - **Firebase Storage:** Almacenamiento multimedia para prototipos.
 - **Resiliencia Serverless:**
   - Arquitectura híbrida: las operaciones críticas cuentan con Server Actions respaldados por un fallback transparente al SDK de cliente en el navegador. Esto garantiza disponibilidad total incluso si se despliega sin inyectar credenciales privadas en entornos serverless.
@@ -288,7 +288,7 @@ interface Evaluation {
 
 1. **Acceso Inicial:**
    - Entra en [creativeup.vercel.app](https://creativeup.vercel.app/).
-   - Pulsa en **Acceder** e inicia sesión con Google. Si usas la cuenta `karguil.design`, el sistema te reconocerá automáticamente como **Super Admin**.
+   - Pulsa en **Acceder** e inicia sesión con Google o Email/Contraseña. Si el correo coincide con `NEXT_PUBLIC_SUPER_ADMIN_EMAIL`, el sistema te reconocerá automáticamente como **Super Admin**.
 2. **Probar el Rol de Creador:**
    - Pulsa en **Portal del Creador (Productos)**.
    - Haz clic en **"Someter Producto"**.

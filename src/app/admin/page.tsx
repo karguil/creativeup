@@ -20,6 +20,7 @@ import { seedDatabase } from "@/actions/seed";
 import { recalibrateCPSS, updateEvaluatorLevel, updateUserRole } from "@/actions/recalibration";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { isSuperAdminEmail } from "@/lib/utils";
 import { UserProfile, EvaluatorLevel, Role } from "@/types/database";
 import Link from "next/link";
 import { RoleGuard } from "@/components/RoleGuard";
@@ -411,7 +412,7 @@ export default function AdminPage() {
                 <tbody className="divide-y divide-white/5">
                   {usuarios.map((u) => {
                     const confidencePercent = Math.min(100, ((u.nivel_confianza ?? 1) / 5) * 100);
-                    const isSuperAdminUser = (u.email || "").toLowerCase().includes("karguil.design");
+                    const isSuperAdminUser = isSuperAdminEmail(u.email);
                     return (
                       <tr key={u.id} className="hover:bg-white/5 transition-colors">
                         <td className="px-6 py-4 space-y-1">

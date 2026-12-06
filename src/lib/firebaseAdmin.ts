@@ -42,7 +42,7 @@ if (!getApps().length) {
     console.warn("No specific Firebase Admin credentials found. Attempting default initialization...");
     try {
       initializeApp({
-        projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "creativeup-914b8",
+        projectId: process.env.FIREBASE_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
       });
     } catch (error) {
       console.error("Failed to initialize Firebase Admin:", error);

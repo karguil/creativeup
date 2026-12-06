@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { isSuperAdminEmail } from "@/lib/utils";
 import { Role } from "@/types/database";
 import Link from "next/link";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
@@ -31,7 +32,7 @@ export function RoleGuard({
 
   const isSuperAdmin = 
     userProfile?.role === "ADMIN" || 
-    (currentUser?.email || "").toLowerCase().includes("karguil.design");
+    isSuperAdminEmail(currentUser?.email);
 
   useEffect(() => {
     if (loading) return;
